@@ -313,6 +313,16 @@ function signTexture(type, arg) {
       case 'curveLeft':
         warn(); g.lineWidth = 16; g.beginPath(); g.moveTo(140, 196); g.lineTo(140, 150); g.quadraticCurveTo(140, 112, 104, 104); g.stroke();
         poly([[86, 104], [114, 82], [114, 126]]); g.fill(); break;
+      case 'roundWarn': {
+        // A4 kruhový objezd: tři šipky dokola (proti směru hodinových ručiček)
+        warn(); g.lineWidth = 12; const cx = 128, cy = 150, rr = 34;
+        for (let k = 0; k < 3; k++) {
+          const a0 = k * 2 * Math.PI / 3, a1 = a0 - 1.45; g.beginPath(); g.arc(cx, cy, rr, a0, a1, true); g.stroke();
+          const px = cx + rr * Math.cos(a1), py = cy + rr * Math.sin(a1), tx = Math.sin(a1), ty = -Math.cos(a1), nx = Math.cos(a1), ny = Math.sin(a1);
+          poly([[px + tx * 16, py + ty * 16], [px + nx * 13, py + ny * 13], [px - nx * 13, py - ny * 13]]); g.fill();
+        }
+        break;
+      }
       case 'noStop':
         g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.fillStyle = '#d42a20'; g.fill(); g.beginPath(); g.arc(128, 128, 98, 0, Math.PI * 2); g.fillStyle = '#1b5bb8'; g.fill();
         g.save(); g.beginPath(); g.arc(128, 128, 98, 0, Math.PI * 2); g.clip(); g.strokeStyle = '#d42a20'; g.lineWidth = 26; g.beginPath(); g.moveTo(40, 40); g.lineTo(216, 216); g.moveTo(216, 40); g.lineTo(40, 216); g.stroke(); g.restore(); break;

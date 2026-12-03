@@ -198,11 +198,15 @@ function chainScene(sc, T, kind, slots) {
   sc.endS = st[st.length - 1].end + 45; const len = sc.endS + 260;
   const crosses = st.filter(r => r.cross != null).map(r => r.cross);
   if (kind === 'city') { buildCity(sc, { len, crosses, panel: 0.25, noTreeAt: st.filter(r => r.zebra != null).map(r => r.zebra) }); cityPeds(sc, crosses, len); }
-  else buildVillage(sc, { len, crosses, bays: st.filter(r => r.bay).map(r => r.bay), wallsAt: st.filter(r => r.walls).map(r => r.cross), name: sc.townName, churchS: st[0].end + 40 });
+  else {
+    const rd = st.find(r => r.round != null);
+    buildVillage(sc, { len: rd ? rd.round - 34 : len, crosses, bays: st.filter(r => r.bay).map(r => r.bay), wallsAt: st.filter(r => r.walls).map(r => r.cross), name: sc.townName, churchS: st[0].end + 40 });
+    if (rd) buildRoundabout(sc, rd.round, { from: rd.round - 34 });
+  }
   if (sc.zone) { addSign(sc.group, 'zone30', 4.5, 12, { size: 0.9, h: 1.5 }); }
   st.forEach((r, i) => primeAt(sc, r.trig - PRIME_LEAD - 1, () => { P.cruise = sc.v; if (S === sc && G.playing) $('placeEnv').textContent = 'Úsek ' + (i + 1) + '/' + st.length + ' · ' + r.label; }));
   sc.phases = [];
-  st.forEach((r, i) => { for (const ph of r.fill()) { ph.st = i; ph.label = r.label; ph.cat = r.cat; sc.phases.push(ph); } });
+  st.forEach((r, i) => { for (const ph of r.fill()) { ph.st = i + (ph.stOff || 0); ph.label = ph.label || r.label; ph.cat = ph.cat || r.cat; sc.phases.push(ph); } });
   sc.chain = true; sc.env = (sc.zone ? 'Zóna 30' : kind === 'city' ? 'Město' : 'Obec') + ' · souvislá jízda, ' + st.length + ' úseky';
   sc.update = (dt, t) => { runPrimes(sc); if (sc.ticks) for (const f of sc.ticks) f(dt, t); };
   return sc;

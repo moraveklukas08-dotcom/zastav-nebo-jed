@@ -1,7 +1,7 @@
 # Roadmap – Zastav, nebo jeď!
 
-Stav: **v0.5** – 34 situací (z toho 3 souvislé jízdy), 5 režimů, počasí, zrcátko,
-záznam chyby, statistiky, fotografické textury silnice a chodníku.
+Stav: **v0.6** – 45 situací (z toho 4 souvislé jízdy), 5 režimů, počasí, zrcátko,
+zpětná kamera, záznam chyby, statistiky, fotografické textury silnice a chodníku.
 
 ## Kolo 1 – dotažení hry (probíhá)
 
@@ -29,13 +29,30 @@ provozu a rychlé rozhodování na křižovatkách** (ne na reflexy typu srnka).
   - [x] výjezd z parkoviště (§ 23 – dát přednost všem na silnici)
   - [x] předběžná značka STOP s dodatkovou tabulkou „80 m“, Dej přednost s tabulkou
   - [ ] ověřit znění vysvětlení s textem zákona 361/2000 Sb. (online kontrola zatím nebyla možná – stránka se zákonem je pro prostředí zablokovaná) a nechat zkontrolovat instruktorem
-  - [ ] další souvislé jízdy: kruhový objezd s výjezdem, odbočení vlevo na semaforu s protijedoucími, tramvaj
-- [ ] Hlasová navigace („za 50 metrů odbočte vpravo“) přes Web Speech API (zdarma, čeština)
-- [ ] Úvodní výuka (tutoriál)
+  - [x] **souvislá jízda s kruhovým objezdem**: obec → blinkr při vjezdu (nebliká se) → přednost autům i cyklistovi na objezdu → výjezd s blinkrem vpravo → přechod hned za výjezdem; u samostatného kruhového objezdu už hra nebliká při vjezdu, ale až před výjezdem
+  - [x] lomená hlavní silnice s dodatkovou tabulkou (jedeš po hlavní / z vedlejší)
+  - [x] pořadí aut na křižovatce (kdo jede první, druhý, třetí)
+  - [x] odbočení vlevo na plnou zelenou: protijedoucí auta a chodci v ulici, kam odbočuješ
+  - [x] předjíždění cyklisty mimo obec (odstup 1,5 m, protijedoucí auto)
+  - [x] předjíždění pomalého vozidla: před nepřehlednou zatáčkou, se značkou Zákaz předjíždění, nebo volně
+  - [x] vjezd na dálnici z připojovacího pruhu (zipování tu neplatí)
+  - [x] couvání z parkovacího místa se zpětnou kamerou (chodec, auto za tebou)
+  - [x] obytná zóna (20 km/h, děti a míč, výjezd ze zóny = přednost všem)
+  - [x] záchranářská ulička v koloně na dálnici (levý pruh vlevo, ostatní vpravo)
+  - [x] kde smím zastavit (přechod, křižovatka, zastávka, zákaz zastavení)
+  - [ ] další souvislé jízdy: odbočení vlevo na semaforu s protijedoucími, tramvaj
+  - [ ] odbočení vpravo a cyklista v cyklopruhu v mrtvém úhlu (nápad č. 3)
+  - [ ] stojící autobus MHD – chodec zpoza autobusu jako samostatná situace (nápad č. 11)
+  - [ ] policie s majákem za tebou – znamení k zastavení (nápad č. 12)
+- [ ] **Zkouška nanečisto**: jedna dlouhá jízda s 15–20 situacemi, na konci „prošel / neprošel“ (nápad č. 15, odloženo)
+- [ ] **Hlas instruktora** po chybě přes hlas v prohlížeči (nápad č. 16, odloženo)
+- [ ] Hlasová navigace („za 50 metrů odbočte vpravo“) přes Web Speech API (zdarma, čeština) (nápad č. 17, odloženo)
+- [ ] Kvíz značek mezi jízdami (nápad č. 18, odloženo)
+- [ ] Úvodní výuka (tutoriál) (nápad č. 19, odloženo)
 - [ ] Režim Autoškola: výklad pravidel + kvíz značek (podle 361/2000 Sb. a 294/2015 Sb.)
 - [~] Souvislá trasa A → B se situacemi po cestě (první verze: souvislé jízdy se 3 úseky)
 - [ ] Živý provoz: auta s vlastní logikou na celých světelných křižovatkách (bez placené AI)
-- [ ] Certifikát o absolvování (tisk/PDF)
+- [ ] Certifikát o absolvování (tisk/PDF) (nápad č. 20, odloženo)
 - [ ] Sdílení záznamu chyby jako videa
 - [ ] Překlady: slovenština, angličtina
 - [ ] Mobilní ovládání přes prohlížeč (iPhone)

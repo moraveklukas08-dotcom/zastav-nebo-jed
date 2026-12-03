@@ -90,10 +90,11 @@ function scRightTurn(T) {
   }
   sc.phases = [ph]; return sc;
 }
-function buildRoundabout(sc, Rs, len) {
-  const G = sc.group;
-  ground(G, 'grass');
-  road(G, 'city', 0, -40, Rs - 13.8); road(G, 'city', 0, Rs + 13.8, Rs + 400);
+// o.from = začátek příjezdové silnice (při navázání na obec), jinak kompletní scéna i s domy podél příjezdu
+function buildRoundabout(sc, Rs, o = {}) {
+  const G = sc.group, from = o.from ?? -40, swo = o.from != null ? 5.3 : 6.2;
+  if (o.from == null) ground(G, 'grass');
+  road(G, 'city', 0, from, Rs - 13.8); road(G, 'city', 0, Rs + 13.8, Rs + 400);
   crossRoad(G, 'city', Rs, 13.8, 300); crossRoad(G, 'city', Rs, -300, -13.8);
   const ring = new THREE.Mesh(planarUV(new THREE.RingGeometry(8.6, 14.3, 80, 1).rotateX(-Math.PI / 2), 7, 12), roadMat('plain', 2)); ring.position.set(0, 0.006, Z(Rs)); ring.receiveShadow = true; G.add(ring);
   const isl = new THREE.Mesh(cached('g:islcurb', () => new THREE.CylinderGeometry(8.7, 8.7, 0.24, 64)), M.curb); isl.position.set(0, 0.12, Z(Rs)); G.add(isl);
@@ -102,7 +103,7 @@ function buildRoundabout(sc, Rs, len) {
   const fl = []; for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; fl.push([Math.cos(a) * 6.5, Rs + Math.sin(a) * 6.5, 0.45]); } bushes(G, fl);
   const flowerM = mat('flowers', { color: 0xd0342c, roughness: 0.8 }); const fls = []; for (let i = 0; i < 60; i++) { const a = Math.random() * Math.PI * 2, rr = rand(3, 5.5); fls.push([Math.cos(a) * rr, 0.38, Z(Rs + Math.sin(a) * rr)]); } instBoxes(G, fls, 0.25, 0.15, 0.25, flowerM);
   for (const [x, s, rot] of [[0, Rs - 19, 0], [0, Rs + 19, 0], [19, Rs, 1], [-19, Rs, 1]]) { if (rot) B(G, 9, 0.16, 1.1, M.curb, x, 0.08, Z(s), false); else B(G, 1.1, 0.16, 9, M.curb, x, 0.08, Z(s), false); }
-  for (const [a, b] of [[-40, Rs - 16], [Rs + 16, Rs + 400]]) { sidewalk(G, 3.5, 6.2, a, b, 'x'); sidewalk(G, -6.2, -3.5, a, b, 'x'); }
+  for (const [a, b] of [[from, Rs - 16], [Rs + 16, Rs + 400]]) { const w = a === from ? swo : 6.2; sidewalk(G, 3.5, w, a, b, 'x'); sidewalk(G, -w, -3.5, a, b, 'x'); }
   for (const xs of [-1, 1]) { sidewalk(G, xs > 0 ? 16 : -300, xs > 0 ? 300 : -16, Rs + 3.5, Rs + 6.2); sidewalk(G, xs > 0 ? 16 : -300, xs > 0 ? 300 : -16, Rs - 6.2, Rs - 3.5); }
   zebra(G, 0, Rs + 21, false, 7, 3.2); zebra(G, 0, Rs - 22, false, 7, 3.2); zebra(G, 21, Rs, true, 7, 3.2); zebra(G, -21, Rs, true, 7, 3.2);
   for (let i = 0; i < 6; i++) line(G, 0.4 + i * 0.55, Rs - 14.4, 0.3, 0.2);
@@ -110,10 +111,10 @@ function buildRoundabout(sc, Rs, len) {
   addSign(G, 'yield', -4.7, Rs + 17, { h: 1.3, postH: 3.0, rot: Math.PI }); addSign(G, 'roundabout', -4.7, Rs + 17, { h: 2.15, noPost: true, rot: Math.PI });
   const tl = [], bl = [];
   for (const qx of [-1, 1]) for (const qs of [-1, 1]) {
-    for (let k = 0; k < 5; k++) { const x = qx * rand(30, 120), s = Rs + qs * rand(30, 160); house(G, x, s, vchance(0.5) ? 0 : Math.PI / 2); tl.push([x + rand(-8, 8), s + rand(8, 12), rand(0.8, 1.2)]); }
+    for (let k = 0; k < 5; k++) { const x = qx * rand(30, 120), s = Rs + qs * (o.from != null && qs < 0 ? rand(30, 42) : rand(30, 160)); house(G, x, s, vchance(0.5) ? 0 : Math.PI / 2); tl.push([x + rand(-8, 8), s + rand(8, 12), rand(0.8, 1.2)]); }
     for (let k = 0; k < 8; k++) bl.push([qx * rand(9, 24), Rs + qs * rand(18, 28), rand(0.5, 0.9)]);
   }
-  for (let s = 0; s < Rs - 30; s += 22) { house(G, rand(14, 17), s, vchance(0.5) ? 0 : Math.PI / 2); house(G, -rand(14, 17), s + 10, vchance(0.5) ? 0 : Math.PI / 2); }
+  if (o.from == null) for (let s = 0; s < Rs - 30; s += 22) { house(G, rand(14, 17), s, vchance(0.5) ? 0 : Math.PI / 2); house(G, -rand(14, 17), s + 10, vchance(0.5) ? 0 : Math.PI / 2); }
   trees(G, tl, 'leaf'); bushes(G, bl);
   for (const [x, s, sd] of [[6, Rs - 26, 1], [-6, Rs + 26, -1], [26, Rs - 6, 1], [-26, Rs + 6, -1]]) streetLamp(G, x, s, sd);
 }
@@ -134,7 +135,10 @@ function scRound(T) {
   r.curve([[2.6, -(Rs - 14.2)], ...ringPts(Rs, -62, ex.deg), ...ex.pts]).line(200).done();
   const sExit = r.sNear(...ex.pts[1]);
   r.limit(stopS - 1, sExit + 4, 5.6);
-  sc.route = r; sc.navS = stopS; sc.endS = sExit + 50;
+  sc.route = r; sc.endS = sExit + 50;
+  // při vjezdu se nebliká, vpravo až po minutí předchozího výjezdu
+  const prevDeg = { east: -60, north: -8, west: 72 }[exit], bS = r.sNear(...ringPt(Rs, prevDeg));
+  sc.navWin = [bS + 1, sExit + 3]; sc.navDir = 'R';
   buildRoundabout(sc, Rs);
   const cp = ringPt(Rs, -62);
   const crashS = r.sNear(cp[0], cp[1]) - 2.2;
