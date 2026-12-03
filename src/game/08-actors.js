@@ -42,7 +42,7 @@ class Actor {
   place(dt) {
     const p = this.at(this.s);
     this.obj.visible = this.started;
-    this.obj.position.set(p.x, this.y, p.z);
+    this.obj.position.set(p.x + (this.xOff || 0), this.y, p.z);
     const target = Math.atan2(-p.dx, -p.dz);
     if (this.h == null || !dt) this.h = target; else { let d = target - this.h; d = Math.atan2(Math.sin(d), Math.cos(d)); this.h += d * Math.min(1, dt * 6); }
     this.obj.rotation.y = this.h + (this.yawOff || 0);

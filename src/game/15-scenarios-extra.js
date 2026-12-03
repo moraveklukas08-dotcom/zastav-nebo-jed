@@ -295,5 +295,5 @@ function scOfficer(T) {
   }
   sc.phases = [ph]; return sc;
 }
-const SCENARIOS = [scRight, scMain, scLight, scZebra, scChild, scBus, scRail, scDeer, scJam, scMerge, scStop, scTram, scLeft, scRightTurn, scRound, scNight, scFog, scWorks, scAmbBehind, scMoto, scRain, scSnow, scGlare, scPolice, scGarbage, scTramStop, scArrow, scFlash, scOfficer, scChainVillage, scChainCity, scChainZone, scNarrow, scExit, scBent, scOrder, scGreenLeft, scLivingZone, scStopWhere];
+const SCENARIOS = [scRight, scMain, scLight, scZebra, scChild, scBus, scRail, scDeer, scJam, scMerge, scStop, scTram, scLeft, scRightTurn, scRound, scNight, scFog, scWorks, scAmbBehind, scMoto, scRain, scSnow, scGlare, scPolice, scGarbage, scTramStop, scArrow, scFlash, scOfficer, scChainVillage, scChainCity, scChainZone, scNarrow, scExit, scBent, scOrder, scGreenLeft, scLivingZone, scStopWhere, scRescue, scOnRamp, scReverse, scOvertakeBike, scOvertakeCar];
 

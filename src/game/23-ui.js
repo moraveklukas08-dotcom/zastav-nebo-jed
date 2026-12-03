@@ -139,7 +139,7 @@ function frame(now) {
   // stíny se na střední kvalitě přepočítají jen každý druhý snímek (šetří výkon)
   if (frameNo % Q.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
-  if (S && Q.mirror && P.mode !== 'replay' && frameNo % Q.mirror === 0) { cockpit.visible = false; WX.rain.visible && (WX.rain.userData.hid = true, WX.rain.visible = false); renderer.setRenderTarget(mirrorRT); renderer.render(scene, mirrorCam); renderer.setRenderTarget(null); cockpit.visible = true; if (WX.rain.userData.hid) { WX.rain.visible = true; WX.rain.userData.hid = false; } }
+  if (S && Q.mirror && !S.rearCam && P.mode !== 'replay' && frameNo % Q.mirror === 0) { cockpit.visible = false; WX.rain.visible && (WX.rain.userData.hid = true, WX.rain.visible = false); renderer.setRenderTarget(mirrorRT); renderer.render(scene, mirrorCam); renderer.setRenderTarget(null); cockpit.visible = true; if (WX.rain.userData.hid) { WX.rain.visible = true; WX.rain.userData.hid = false; } }
   requestAnimationFrame(frame);
 }
 (async () => {

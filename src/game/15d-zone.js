@@ -54,10 +54,13 @@ function scLivingZone(T) {
 /* ============================== kde smím zastavit (§ 27) ============================== */
 // Hledáš místo k zastavení. U každého vyznačeného místa rozhodneš: zastavit, nebo jet dál.
 function spotMarker(G, s) {
-  const m = mat('spotmark', { color: 0xffd400, transparent: true, opacity: 0.28, depthWrite: false, roughness: 1 });
+  const m = mat('spotmark', { color: 0xffd400, emissive: 0x403400, transparent: true, opacity: 0.4, depthWrite: false, roughness: 1 });
   FL(G, 2.3, 5.5, m, 2.45, 0.03, Z(s), 1, 1);
   const e = mat('spotedge', { color: 0xffd400, emissive: 0x6a5600, roughness: 0.8 });
-  for (const sd of [-1, 1]) { FL(G, 0.1, 5.5, e, 2.45 + sd * 1.1, 0.035, Z(s), 1, 1); FL(G, 2.3, 0.1, e, 2.45, 0.035, Z(s + sd * 2.75), 1, 1); }
+  for (const sd of [-1, 1]) { FL(G, 0.12, 5.5, e, 2.45 + sd * 1.1, 0.035, Z(s), 1, 1); FL(G, 2.3, 0.12, e, 2.45, 0.035, Z(s + sd * 2.75), 1, 1); }
+  // plovoucí značka „P?“ nad místem, ať je vidět i z dálky
+  const pin = cached('m:spotpin', () => { const [c, g] = makeCanvas(128, 160); g.fillStyle = '#ffd400'; g.beginPath(); g.arc(64, 60, 56, 0, Math.PI * 2); g.fill(); g.beginPath(); g.moveTo(26, 98); g.lineTo(64, 156); g.lineTo(102, 98); g.fill(); g.fillStyle = '#1a1a1a'; g.font = '800 58px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P?', 64, 62); const tx = toTex(c, false); return new THREE.MeshBasicMaterial({ map: tx, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, fog: false }); });
+  const o = new THREE.Mesh(vPlane, pin); o.scale.set(1.3, 1.625, 1); o.position.set(2.45, 1.35, Z(s)); G.add(o);
 }
 function scStopWhere(T) {
   const sc = newScene({ id: 'park', title: 'Kde smím zastavit?', place: pick(['Praha – Nusle', 'Brno – Černá Pole', 'Pardubice – centrum', 'Jihlava – Horní Kosov']), env: 'Město · hledáš místo k zastavení', kmh: 30, fog: 'city' });

@@ -39,7 +39,7 @@ function finishReplay() {
     for (const o of R.objs) { S.group.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); }
     S.actors.forEach((a, k) => { a.s = R.snap.a[k][0]; a.started = R.snap.a[k][1]; a.place(0); });
     P.s = R.snap.s; P.v = R.snap.v; S.replay = null; S.mistake = null;
-    cockpit.visible = true; replayCar.visible = false; ui.replay(false);
+    cockpit.visible = !S.rearCam; replayCar.visible = false; ui.replay(false);
     if (P.v < 0.3) { P.mode = 'recover'; P.stopT = 0; S.recoverH = R.ph.hazard; } else P.mode = 'cruise';
     return;
   }

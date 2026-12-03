@@ -23,6 +23,7 @@ function install(sc) {
   BUILD = null; S = sc; scene.add(sc.group);
   if (!sc.route) sc.route = straightRoute();
   S.T = G.T + (G.mode === 'free' ? 0.5 : 0); S.rec = []; P.s = 0; P.v = P.cruise = sc.v; P.lastV = P.v; P.acc = 0; P.mode = 'cruise'; P.shake = 0; P.stopT = 0; P.steer = 0;
+  if (sc.startStanding) { P.v = 0; P.mode = 'waitStand'; S.wait = 0.8; }
   cockpit.visible = !sc.rearCam; if (replayCar) replayCar.visible = false; ui.replay(false); ui.decide(false); ui.rearCam(!!sc.rearCam); resize();
   applyEnv(sc.fog);
   renderer.shadowMap.needsUpdate = true;
@@ -96,16 +97,21 @@ function resolveCustom(ph, choice) {
   ui.decide(false);
   const timeout = choice === 'timeout', rt = S.time - ph.t0, eff = timeout ? (ph.timeoutAs || 'slow') : choice;
   const correct = eff === ph.answer || (ph.accept || []).includes(eff);
-  const entry = { title: S.title, place: S.place, cat: ph.cat || S.cat, step: ph.label || (ph !== S.phases[0] ? 'pokračování' : ''), answer: ph.answer, choice: timeout ? 'nic' : choice, correct, rt: timeout ? null : rt, note: correct ? ph.ok : ph.bad, pts: 0, timeout, grade: correct ? 'ok' : 'wrongGo', labels: ph.labels };
+  // soft = chyba bez ohrožení (jen varování); risky = chyba s překážkou, o životě rozhodne až nehoda/přestupek
+  const soft = !correct && (ph.softWrong || []).includes(eff), risky = !correct && !soft && !!ph.hazard && (!ph.riskWrong || ph.riskWrong.includes(eff));
+  const entry = { title: S.title, place: S.place, cat: ph.cat || S.cat, step: ph.label || (ph !== S.phases[0] ? 'pokračování' : ''), answer: ph.answer, choice: timeout ? 'nic' : choice, correct, rt: timeout ? null : rt, note: correct ? ph.ok : ph.bad, pts: 0, timeout, grade: correct ? 'ok' : soft ? 'wrongStop' : 'wrongGo', labels: ph.labels };
   if (correct && !timeout) {
     G.streak++; entry.pts = Math.round((100 + 100 * Math.max(0, 1 - rt / S.T)) * (1 + Math.min(Math.max(G.streak - 1, 0), 10) * 0.1)); G.score += entry.pts;
     ui.toast('Správně', ph.ok, 'good', entry.pts); AU.good();
   } else if (correct) { G.streak = 0; ui.toast('Na poslední chvíli', ph.ok + ' Rozhoduj se rychleji, váhání stojí body.', 'warn'); AU.bad(); }
-  else { G.streak = 0; loseLife(); ui.toast(ph.badTitle || 'Chyba', ph.bad, 'bad'); AU.bad(); }
+  else if (soft) { G.streak = 0; ui.toast(ph.softTitle || 'Zbytečně', ph.bad, 'warn'); AU.bad(); }
+  else if (!risky) { G.streak = 0; loseLife(); ui.toast(ph.badTitle || 'Chyba', ph.bad, 'bad'); AU.bad(); }
+  else G.streak = 0;
   G.log.push(entry); ui.stats();
   if (!S.attract) recordStat(ph.cat || S.cat, correct, timeout ? null : rt);
   S.pi++; S.cur = null; P.mode = 'cruise';
   if (ph.onChoice) ph.onChoice(eff, correct);
+  if (risky) { if (retime(ph)) S.pending = ph; else violation(ph, 'Přestupek!'); }
 }
 function speedTarget(s, v) { const r = S.route; let t = P.cruise; const look = v * v / (2 * BRK) + 3; for (let k = 0; k <= 5; k++) t = Math.min(t, r.vlim(s + look * k / 5)); return t; }
 function predictT(sT) { let s = P.s, v = P.v, t = 0; const dt = 0.05; while (s < sT && t < 25) { const tg = speedTarget(s, v); v = v < tg ? Math.min(tg, v + ACC * dt) : Math.max(tg, v - BRK * dt); s += Math.max(v, 0.3) * dt; t += dt; } return t; }
