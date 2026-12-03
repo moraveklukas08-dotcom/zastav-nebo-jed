@@ -175,3 +175,8 @@ kbd{font:600 12px var(--body);background:#222830;border:1px solid #3a424c;border
   #decide:not([hidden]),#toast:not([hidden]){animation:none}
   #nav.blink #navArrow{animation:none}
 }
+/* couvací kamera */
+#rearcam{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px rgba(0,0,0,.55)}
+#rearcam svg{position:absolute;inset:0;width:100%;height:100%}
+#rearcam b{position:absolute;top:calc(env(safe-area-inset-top,0px) + 86px);left:max(18px,env(safe-area-inset-left,0px));font:800 34px/1 var(--display);color:#fff;background:#d42a20;padding:6px 14px}
+#rearcam span{position:absolute;top:calc(env(safe-area-inset-top,0px) + 92px);left:calc(max(18px,env(safe-area-inset-left,0px)) + 64px);font:600 14px/1.2 var(--body);color:#fff;text-shadow:0 1px 3px #000}

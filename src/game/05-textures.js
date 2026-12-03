@@ -292,6 +292,30 @@ function signTexture(type, arg) {
         g.beginPath(); g.arc(128, 100, 72, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 16; g.strokeStyle = '#d42a20'; g.stroke();
         g.fillStyle = '#111'; g.font = '800 80px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('30', 128, 106);
         g.font = '800 52px ' + FONT; g.fillText('ZÓNA', 128, 212); break;
+      case 'livingZone': case 'livingZoneEnd': {
+        // IP26a / IP26b obytná zóna (konec = červený pruh)
+        g.fillStyle = '#1b5bb8'; g.beginPath(); g.roundRect(8, 8, 240, 240, 16); g.fill(); g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke();
+        g.fillStyle = '#fff'; poly([[34, 120], [80, 74], [126, 120], [126, 196], [34, 196]]); g.fill(); g.fillStyle = '#1b5bb8'; g.fillRect(70, 150, 22, 46);
+        g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineWidth = 9;
+        g.beginPath(); g.arc(160, 84, 11, 0, Math.PI * 2); g.fill(); g.beginPath(); g.moveTo(160, 96); g.lineTo(158, 140); g.lineTo(146, 176); g.moveTo(158, 140); g.lineTo(172, 176); g.moveTo(160, 106); g.lineTo(144, 128); g.moveTo(160, 106); g.lineTo(178, 124); g.stroke();
+        g.beginPath(); g.arc(206, 118, 8, 0, Math.PI * 2); g.fill(); g.lineWidth = 7; g.beginPath(); g.moveTo(206, 127); g.lineTo(205, 152); g.lineTo(196, 176); g.moveTo(205, 152); g.lineTo(214, 176); g.moveTo(205, 134); g.lineTo(192, 146); g.stroke();
+        g.beginPath(); g.arc(224, 186, 8, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.roundRect(146, 198, 72, 24, 8); g.fill(); g.beginPath(); g.roundRect(158, 186, 46, 16, 6); g.fill();
+        if (type === 'livingZoneEnd') { g.save(); g.beginPath(); g.roundRect(8, 8, 240, 240, 16); g.clip(); g.translate(128, 128); g.rotate(-Math.PI / 4); g.fillStyle = '#d42a20'; g.fillRect(-190, -13, 380, 26); g.restore(); }
+        break;
+      }
+      case 'noOvertake': {
+        // B21a zákaz předjíždění: levé auto červené, pravé černé
+        g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.arc(128, 128, 108, 0, Math.PI * 2); g.lineWidth = 28; g.strokeStyle = '#d42a20'; g.stroke();
+        const car = (x, col) => { g.fillStyle = col; g.beginPath(); g.roundRect(x - 30, 108, 60, 52, 12); g.fill(); g.beginPath(); g.roundRect(x - 22, 88, 44, 28, 8); g.fill(); g.fillRect(x - 30, 156, 14, 16); g.fillRect(x + 16, 156, 14, 16); g.fillStyle = '#fff'; g.fillRect(x - 16, 94, 32, 14); };
+        car(92, '#d42a20'); car(164, '#111'); break;
+      }
+      case 'curveLeft':
+        warn(); g.lineWidth = 16; g.beginPath(); g.moveTo(140, 196); g.lineTo(140, 150); g.quadraticCurveTo(140, 112, 104, 104); g.stroke();
+        poly([[86, 104], [114, 82], [114, 126]]); g.fill(); break;
+      case 'noStop':
+        g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.fillStyle = '#d42a20'; g.fill(); g.beginPath(); g.arc(128, 128, 98, 0, Math.PI * 2); g.fillStyle = '#1b5bb8'; g.fill();
+        g.save(); g.beginPath(); g.arc(128, 128, 98, 0, Math.PI * 2); g.clip(); g.strokeStyle = '#d42a20'; g.lineWidth = 26; g.beginPath(); g.moveTo(40, 40); g.lineTo(216, 216); g.moveTo(216, 40); g.lineTo(40, 216); g.stroke(); g.restore(); break;
       case 'hwy':
         g.fillStyle = '#0b6e3f'; g.fillRect(0, 0, W, H); g.lineWidth = 10; g.strokeStyle = '#fff'; g.strokeRect(12, 12, W - 24, H - 24);
         g.fillStyle = '#fff'; g.font = '700 70px ' + FONT; g.textBaseline = 'middle';
@@ -320,6 +344,26 @@ function addPlated(parent, type, x, s, text, o = {}) {
   const size = o.size || 0.8, ph = size * 0.42, grp = addSign(parent, type, x, s, { ...o, h: (o.h ?? 2.0) + ph + 0.04 });
   const f = new THREE.Mesh(vPlane, eplateMat(text)); f.scale.set(size * 0.84, ph, 1); f.position.set(0, (o.h ?? 2.0) + ph / 2, 0.05); grp.add(f);
   const b = new THREE.Mesh(vPlane, signBack('limit')); b.rotation.y = Math.PI; b.scale.set(size * 0.84, ph, 1); b.position.set(0, (o.h ?? 2.0) + ph / 2, 0.04); grp.add(b);
+  return grp;
+}
+// dodatková tabulka E2b „tvar křižovatky": tenké čáry = všechna ramena, tlustá = hlavní silnice
+// arms = ramena hlavní silnice z pohledu řidiče, který tabulku čte (S = odkud přijíždí, N = rovně, W = vlevo, E = vpravo)
+function shapePlateMat(arms) {
+  return cached('m:shape' + arms, () => {
+    const [c, g] = makeCanvas(256, 256); g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); g.lineWidth = 10; g.strokeStyle = '#111'; g.strokeRect(9, 9, 238, 238);
+    const end = { N: [128, 34], S: [128, 222], W: [34, 128], E: [222, 128] };
+    g.lineCap = 'butt'; g.strokeStyle = '#111';
+    for (const k of 'NSWE') { g.lineWidth = 9; g.beginPath(); g.moveTo(128, 128); g.lineTo(...end[k]); g.stroke(); }
+    g.lineWidth = 30; g.lineJoin = 'round'; g.beginPath(); g.moveTo(...end[arms[0]]); g.lineTo(128, 128); g.lineTo(...end[arms[1]]); g.stroke();
+    const t = toTex(c, false); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.12 });
+  });
+}
+// otočí ramena hlavní silnice (světové strany) do pohledu řidiče přijíždějícího z rameno `from`
+function armsFor(main, from) { const O = 'NESW', k = (O.indexOf(from) - 2 + 4) % 4; return [...main].map(a => O[(O.indexOf(a) - k + 4) % 4]).join(''); }
+function addShaped(parent, type, x, s, arms, o = {}) {
+  const size = o.size || 0.8, ph = size * 0.8, grp = addSign(parent, type, x, s, { ...o, h: (o.h ?? 2.0) + ph + 0.04 });
+  const f = new THREE.Mesh(vPlane, shapePlateMat(arms)); f.scale.set(ph, ph, 1); f.position.set(0, (o.h ?? 2.0) + ph / 2, 0.05); grp.add(f);
+  const b = new THREE.Mesh(vPlane, signBack('limit')); b.rotation.y = Math.PI; b.scale.set(ph, ph, 1); b.position.set(0, (o.h ?? 2.0) + ph / 2, 0.04); grp.add(b);
   return grp;
 }
 function textPlate(text, bg, fg) {

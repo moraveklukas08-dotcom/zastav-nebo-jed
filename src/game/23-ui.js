@@ -1,6 +1,17 @@
 /* ============================== UI ============================== */
 const ui = {
-  decide(show, label) { $('decide').hidden = !show; if (show) { $('q').textContent = label; $('bar').style.transform = 'scaleX(1)'; } },
+  decide(show, label, labels) {
+    $('decide').hidden = !show; if (!show) return;
+    $('q').textContent = label; $('bar').style.transform = 'scaleX(1)';
+    const L = labels || { stop: 'Stop', slow: 'Zpomal', go: 'Jeď' };
+    for (const [id, k] of [['bStop', 'stop'], ['bSlow', 'slow'], ['bGo', 'go']]) { const b = $(id); b.firstChild.textContent = L[k] || ''; b.hidden = !L[k]; }
+  },
+  // pohled couvací kamery: rám s vodicími čarami přes obraz
+  rearCam(on) {
+    let el = $('rearcam');
+    if (!el && on) { el = document.createElement('div'); el.id = 'rearcam'; el.innerHTML = '<svg viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M18 60 L36 26 M82 60 L64 26" stroke="#f5c400" stroke-width="0.6" fill="none"/><path d="M27 43 L73 43" stroke="#e0261c" stroke-width="0.6"/><path d="M32 34 L68 34" stroke="#f5c400" stroke-width="0.5"/><path d="M35.5 27.5 L64.5 27.5" stroke="#2fbf6c" stroke-width="0.5"/></svg><b>R</b><span>Couvací kamera</span>'; $('hud').append(el); }
+    if (el) el.hidden = !on;
+  },
   toast(title, text, kind, pts) {
     const t = $('toast'); t.className = kind; $('tTitle').textContent = title; $('tPts').textContent = pts ? '+' + pts : '';
     $('tBadge').textContent = kind === 'good' ? '✓' : kind === 'warn' ? '!' : '✕'; $('tText').textContent = text;
@@ -106,7 +117,7 @@ canvas.addEventListener('pointermove', e => { if (!drag) return; dragYaw = THREE
 const endDrag = () => { drag = null; dragYaw = 0; };
 canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
 
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 0.8 ? 84 : 70; camera.updateProjectionMatrix(); }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = (w / h < 0.8 ? 84 : 70) + (S && S.rearCam ? 30 : 0); camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 let last = performance.now();

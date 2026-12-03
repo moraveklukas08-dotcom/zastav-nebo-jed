@@ -7,7 +7,7 @@ function playerLogic(dt) {
       if (G.mode === 'free' && P.brakeHeld && !S.pending) P.v = Math.max(0, P.v - 5 * dt); else followSpeed(dt);
       const nx = S.phases[S.pi];
       if (nx && !nx.started && nx.type === 'standing' && !S.pending) S.pi++;
-      else if (nx && !nx.started && nx.type === 'moving' && P.s >= nx.triggerS) startDecision(nx);
+      else if (nx && !nx.started && nx.type === 'moving' && (nx.triggerFn ? nx.triggerFn() : P.s >= nx.triggerS)) startDecision(nx);
       if (S.pending) {
         const pp = S.pending;
         const hit = pp.crashCheck ? pp.crashCheck() : pp.kind === 'vulnerable' ? P.s >= pp.crashS - 7 : P.s >= pp.crashS;
@@ -64,10 +64,10 @@ function update(dt) {
   playerLogic(dt);
   if (S && P.mode !== 'replay') { const a = new Array(S.actors.length * 2); S.actors.forEach((x, k) => { a[k * 2] = x.s; a[k * 2 + 1] = x.started ? 1 : 0; }); S.rec.push({ t, s: P.s, a }); while (S.rec.length && S.rec[0].t < t - 8) S.rec.shift(); }
   if (!S) return;
-  const blinkOn = S.nav && S.navS != null && P.s > S.navS - 45 && P.s < S.navS + 14;
+  const blinkOn = S.nav && (S.navWin ? P.s > S.navWin[0] && P.s < S.navWin[1] : S.navS != null && P.s > S.navS - 45 && P.s < S.navS + 14);
   const bl = blinkOn && Math.floor(t * 2.7) % 2 === 0;
   if (blinkOn && bl !== S.blState) { S.blState = bl; if (G.playing) AU.blinker(bl); }
-  const dir = S.nav ? (S.nav.arrow === '→' ? 'R' : 'L') : null;
+  const dir = S.nav ? S.navDir || (S.nav.arrow === '→' ? 'R' : 'L') : null;
   if (CK.stalk) CK.stalk.rotation.z = CK.stalk.userData.rest + (blinkOn ? (dir === 'L' ? -0.18 : 0.18) : 0);
   if (frameNo % 15 === 0) updateScreen();
   CK.indL.material.color.setHex(bl && dir === 'L' ? 0x2cff4a : 0x163a1a); CK.indR.material.color.setHex(bl && dir === 'R' ? 0x2cff4a : 0x163a1a);
@@ -98,7 +98,8 @@ function updateCamera(dt) {
   let sx = 0, sy = 0; if (P.shake > 0) { sx = (Math.random() - 0.5) * 0.22 * P.shake; sy = (Math.random() - 0.5) * 0.18 * P.shake; P.shake = Math.max(0, P.shake - dt * 1.1); }
   const bob = Math.sin((S ? S.time : 0) * 9) * 0.004 * Math.min(1, P.v / 10);
   P.wx = p.x; P.wz = p.z;
-  carRig.position.set(p.x + p.dz * 0.38 + sx, 1.24 + bob + sy, p.z - p.dx * 0.38);
+  if (S.rearCam) carRig.position.set(p.x + sx, 0.95 + sy, p.z);
+  else carRig.position.set(p.x + p.dz * 0.38 + sx, 1.24 + bob + sy, p.z - p.dx * 0.38);
   carRig.rotation.set(P.pitch, heading, sx * 0.25);
   camera.position.set(-Math.sin(P.yaw) * 0.06, 0, -Math.abs(Math.sin(P.yaw)) * 0.05);
   camera.rotation.set(-0.015 - Math.abs(P.yaw) * 0.03, P.yaw, 0);
