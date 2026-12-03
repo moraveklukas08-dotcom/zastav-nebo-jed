@@ -70,7 +70,7 @@ function scRain(T) {
   } else {
     const LS = stopS + 7.8;
     const lead = spawn(sc, makeCar(pick(CAR_COLORS)), [[1.75, 0], [1.75, Z(5000)]], { s0: Math.max(28, LS - 60 - trig), v, tv: v });
-    for (let i = 1; i <= 4; i++) { const c = makeCar(pick(CAR_COLORS)); c.position.set(1.75, 0, Z(LS + i * 7.2)); c.userData.setBrake(true); G.add(c); }
+    for (let i = 1; i <= 4; i++) { const c = makeCar(pick(CAR_COLORS), null, 'brake'); c.position.set(1.75, 0, Z(LS + i * 7.2)); G.add(c); }
     Object.assign(ph, { answer: 'stop', hazard: lead, static: true, endAfterStop: true, ok: 'Auto před tebou prudce zabrzdilo do kolony. Na mokru drž větší odstup.', bad: 'Auto před tebou zabrzdilo a na mokré silnici jsi nestihl zastavit. V dešti zdvojnásob odstup.' });
     ph.onStart = () => { lead.stopAt = LS; };
     ph.crashCheck = () => P.s + 2.2 >= lead.s - 2.3;
@@ -287,7 +287,7 @@ function scOfficer(T) {
     Object.assign(ph, { answer: 'stop', hazard: a, crashS: X - 1.35, ok: 'Policista k tobě stál čelem s rozpaženýma rukama, to znamená stůj. Jeho pokyn platí i přes zelenou.', bad: 'Policista stál čelem s upaženýma rukama, to znamená stůj. Pokyny policisty mají přednost před semaforem.' });
   } else if (variant === 'side') {
     L1.userData.set('red'); C1.userData.set('green'); off.rotation.y = Math.PI / 2; la.rotation.z = -Math.PI / 2; ra.rotation.z = Math.PI / 2;
-    for (const [x, zz] of [[7.4, zF], [13.6, zF]]) { const c = makeCar(pick(CAR_COLORS)); c.position.set(x, 0, zz); c.rotation.y = Math.PI / 2; c.userData.setBrake(true); G.add(c); }
+    for (const [x, zz] of [[7.4, zF], [13.6, zF]]) { const c = makeCar(pick(CAR_COLORS), null, 'brake'); c.position.set(x, 0, zz); c.rotation.y = Math.PI / 2; G.add(c); }
     Object.assign(ph, { answer: 'go', ok: 'Policista k tobě stál bokem, to znamená volno, i když svítí červená. Jeho pokyn má přednost.', bad: 'Policista stál bokem s upaženýma rukama, to pro tebe znamená volno. Pokyn policisty má přednost před semaforem.' });
   } else {
     L1.userData.set('green'); C1.userData.set('red'); off.rotation.y = Math.PI * 0.75; ra.rotation.z = Math.PI;
@@ -295,5 +295,5 @@ function scOfficer(T) {
   }
   sc.phases = [ph]; return sc;
 }
-const SCENARIOS = [scRight, scMain, scLight, scZebra, scChild, scBus, scRail, scDeer, scJam, scMerge, scStop, scTram, scLeft, scRightTurn, scRound, scNight, scFog, scWorks, scAmbBehind, scMoto, scRain, scSnow, scGlare, scPolice, scGarbage, scTramStop, scArrow, scFlash, scOfficer];
+const SCENARIOS = [scRight, scMain, scLight, scZebra, scChild, scBus, scRail, scDeer, scJam, scMerge, scStop, scTram, scLeft, scRightTurn, scRound, scNight, scFog, scWorks, scAmbBehind, scMoto, scRain, scSnow, scGlare, scPolice, scGarbage, scTramStop, scArrow, scFlash, scOfficer, scChainVillage, scChainCity, scChainZone, scNarrow, scExit];
 

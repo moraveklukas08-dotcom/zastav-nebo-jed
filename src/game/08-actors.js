@@ -25,7 +25,7 @@ class Actor {
     } else braking = this.approach(dt);
     this.s += this.v * dt;
     if (this.stopAt != null && this.s > this.stopAt) this.s = this.stopAt;
-    if (this.s >= this.total) { this.s = this.total; this.v = 0; }
+    if (this.s >= this.total) { this.s = this.total; this.v = 0; if (this.obj.userData.setBrake && this.total > 80) { const p = this.pos; if (Math.hypot(p.x - P.wx, p.z - P.wz) > 80) { this.started = false; this.delay = HIDDEN; this.place(0); return; } } }
     if (this.onUpdate) this.onUpdate(this, dt, t);
     if (this.obj.userData.setBrake) this.obj.userData.setBrake(braking || this.v < 0.05);
     this.place(dt);

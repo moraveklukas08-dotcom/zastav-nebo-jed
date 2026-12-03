@@ -1,7 +1,7 @@
 # Roadmap – Zastav, nebo jeď!
 
-Stav: **v0.4** – projekt převeden z prototypu do repozitáře. 29 situací, 5 režimů,
-počasí, zrcátko, záznam chyby, statistiky.
+Stav: **v0.5** – 34 situací (z toho 3 souvislé jízdy), 5 režimů, počasí, zrcátko,
+záznam chyby, statistiky, fotografické textury silnice a chodníku.
 
 ## Kolo 1 – dotažení hry (probíhá)
 
@@ -19,11 +19,21 @@ provozu a rychlé rozhodování na křižovatkách** (ne na reflexy typu srnka).
 - [x] Fáze 2 (1. část): interiér – sloupky, strop a clony, dveře s klikou a opěrkou, boční skla, boční zrcátka s obrazem, ruce na volantu, páčka blinkru, displej s navigací, řadicí páka
 - [ ] Fáze 2 (2. část): jemnější tvary palubní desky a dveří (modely CC0), ruce s prsty, odlesk čelního skla
 - [ ] Fáze 3: grafika z CC0 modelů (auta, chodci, stromy, budovy, textury), post-processing
+  - [x] fotografické textury CC0 z Poly Haven: asfalt (barva, reliéf, drsnost), zámková dlažba, tráva (`src/assets/tex/README.md`)
+  - [x] auta: zaoblený půdorys, zúžená okna a střecha, lemy blatníků, spáry dveří, kliky, prahy
+  - [x] výkon: zaparkovaná auta sdílí materiály světel (parkoviště 393 → 60 vykreslení), stíny na střední kvalitě jen každý 2. snímek, lehké statické objekty se spojují do jednoho kusu na materiál (město ~950 → ~550 vykreslení na snímek), méně variant fasád
+  - [ ] chodci a stromy z CC0 modelů, post-processing (jemné rozostření dálky, barevné ladění)
 - [ ] Fáze 4: situace 2.0 – každá situace 4–6 vývojů, značky a **dodatkové tabulky**, nové křižovatkové situace, odkazy na paragrafy
+  - [x] **souvislá jízda**: 3 úseky za sebou v jedné trase (obec, město, zóna 30) – STOP, hlavní silnice, pravidlo pravé ruky, Dej přednost, semafor (i sanitka), přechod, autobus vyjíždějící ze zastávky; úseky se losují, po chybě se ukáže záznam a jede se dál
+  - [x] zúžení vozovky – značky P7 / P8 (přednost protijedoucích / před protijedoucími)
+  - [x] výjezd z parkoviště (§ 23 – dát přednost všem na silnici)
+  - [x] předběžná značka STOP s dodatkovou tabulkou „80 m“, Dej přednost s tabulkou
+  - [ ] ověřit znění vysvětlení s textem zákona 361/2000 Sb. (online kontrola zatím nebyla možná – stránka se zákonem je pro prostředí zablokovaná) a nechat zkontrolovat instruktorem
+  - [ ] další souvislé jízdy: kruhový objezd s výjezdem, odbočení vlevo na semaforu s protijedoucími, tramvaj
 - [ ] Hlasová navigace („za 50 metrů odbočte vpravo“) přes Web Speech API (zdarma, čeština)
 - [ ] Úvodní výuka (tutoriál)
 - [ ] Režim Autoškola: výklad pravidel + kvíz značek (podle 361/2000 Sb. a 294/2015 Sb.)
-- [ ] Souvislá trasa A → B se situacemi po cestě
+- [~] Souvislá trasa A → B se situacemi po cestě (první verze: souvislé jízdy se 3 úseky)
 - [ ] Živý provoz: auta s vlastní logikou na celých světelných křižovatkách (bez placené AI)
 - [ ] Certifikát o absolvování (tisk/PDF)
 - [ ] Sdílení záznamu chyby jako videa

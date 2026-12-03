@@ -125,16 +125,17 @@ function frame(now) {
   if (!G.paused) { update(dt); if (S) { updateCamera(dt); updateWeather(dt, S.time); } }
   AU.engine(P.v, P.mode === 'cruise' && P.v < P.cruise ? 1 : 0.3);
   frameHud();
-  renderer.shadowMap.needsUpdate = true;
+  // stíny se na střední kvalitě přepočítají jen každý druhý snímek (šetří výkon)
+  if (frameNo % Q.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
   if (S && Q.mirror && P.mode !== 'replay' && frameNo % Q.mirror === 0) { cockpit.visible = false; WX.rain.visible && (WX.rain.userData.hid = true, WX.rain.visible = false); renderer.setRenderTarget(mirrorRT); renderer.render(scene, mirrorCam); renderer.setRenderTarget(null); cockpit.visible = true; if (WX.rain.userData.hid) { WX.rain.visible = true; WX.rain.userData.hid = false; } }
   requestAnimationFrame(frame);
 }
 (async () => {
-  try { await Promise.race([document.fonts.load('800 40px "Barlow Condensed"'), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+  try { await Promise.race([Promise.all([document.fonts.load('800 40px "Barlow Condensed"'), loadImages()]), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
   CK.mirror.visible = Q.mirror > 0;
   ui.menu();
   loadAttract();
   requestAnimationFrame(t => { last = t; ui.fade(false); frame(t); });
 })();
-if (import.meta.env.DEV || /[?&]test\b/.test(location.search)) window.__zastav = { THREE, renderer, G, P, get S() { return S; }, SCENARIOS, CATS, choose, startGame, resolve, step: dt => { update(dt); if (S) { updateCamera(dt); updateWeather(dt, S.time); } }, loadSceneFn: fn => { G.list = [fn]; G.idx = 0; G.playing = true; $('menu').hidden = true; $('hud').hidden = false; loadScene(0); } };
+if (import.meta.env.DEV || /[?&]test\b/.test(location.search)) window.__zastav = { THREE, renderer, G, P, get S() { return S; }, SCENARIOS, CATS, choose, startGame, resolve, makeCar, makeVan, makeBus, CAR_TYPES, scene, step: dt => { update(dt); if (S) { updateCamera(dt); updateWeather(dt, S.time); } }, loadSceneFn: fn => { G.list = [fn]; G.idx = 0; G.playing = true; $('menu').hidden = true; $('hud').hidden = false; loadScene(0); } };

@@ -5,13 +5,22 @@ const ROADSPEC = {
   hwy: { w: 10, lines: [{ x: 0.5, w: 0.25 }, { x: 4.0, w: 0.15, dash: [6, 6] }, { x: 7.5, w: 0.25 }] },
   plain: { w: 7, lines: [] },
 };
+// fotky se načtou při startu hry; když se nepodaří, zůstanou kreslené textury
+const IMG = {};
+const IMG_SRC = { asphC: TX_asphC, asphN: TX_asphN, asphR: TX_asphR, pavC: TX_pavC, pavN: TX_pavN, pavR: TX_pavR, grassC: TX_grassC };
+function loadImages() { return Promise.all(Object.entries(IMG_SRC).map(([k, u]) => new Promise(res => { const im = new Image(); im.onload = () => { IMG[k] = im; res(); }; im.onerror = () => res(); im.src = u; }))); }
+function imgTex(key, rx, ry, srgb) {
+  return cached('t:img:' + key + rx + ':' + ry, () => { const t = new THREE.Texture(IMG[key]); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; });
+}
+function tileImg(g, im, W, H, tw, th) { for (let y = 0; y < H; y += th) for (let x = 0; x < W; x += tw) g.drawImage(im, x, y, tw, th); }
 function roadTex(kind) {
   return cached('t:road:' + kind, () => {
     const spec = ROADSPEC[kind], W = 512, H = 1024, px = W / spec.w, py = H / 12;
     const [c, g] = makeCanvas(W, H);
-    g.fillStyle = '#4a4d51'; g.fillRect(0, 0, W, H);
+    if (IMG.asphC) { tileImg(g, IMG.asphC, W, H, W / 2, H / 4); if (kind === 'hwy') { g.fillStyle = 'rgba(40,42,46,0.18)'; g.fillRect(0, 0, W, H); } }
+    else { g.fillStyle = '#4a4d51'; g.fillRect(0, 0, W, H); }
     for (let i = 0; i < 26; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(30,32,35,0.16)' : 'rgba(120,122,125,0.10)'; g.fillRect(Math.random() * W, Math.random() * H, rand(30, 140), rand(30, 200)); }
-    speckle(g, W, H, (W * H) / 9, ['#3c3f43', '#55595e', '#5f6368', '#36383b', '#4c4f53', '#6a6d71'], 2);
+    if (!IMG.asphC) speckle(g, W, H, (W * H) / 9, ['#3c3f43', '#55595e', '#5f6368', '#36383b', '#4c4f53', '#6a6d71'], 2);
     if (kind !== 'hwy') for (const lx of [0.25, 0.75]) for (const o of [-0.62, 0.62]) { const x = (spec.w * lx + o) * px; const gr = g.createLinearGradient(x - 22, 0, x + 22, 0); gr.addColorStop(0, 'rgba(18,19,21,0)'); gr.addColorStop(0.5, 'rgba(18,19,21,0.22)'); gr.addColorStop(1, 'rgba(18,19,21,0)'); g.fillStyle = gr; g.fillRect(x - 22, 0, 44, H); }
     g.strokeStyle = 'rgba(20,20,22,0.55)'; g.lineWidth = 1.3;
     for (let i = 0; i < 7; i++) { let x = Math.random() * W, y = Math.random() * H; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { x += rand(-14, 14); y += rand(4, 26); g.lineTo(x, y); } g.stroke(); }
@@ -24,11 +33,21 @@ function roadTex(kind) {
     return toTex(c);
   });
 }
-function roadMat(kind, n = 0) { const wx = BUILD && BUILD.snow ? 's' : BUILD && BUILD.wet ? 'w' : ''; return cached('m:road:' + kind + n + wx, () => new THREE.MeshStandardMaterial({ map: roadTex(kind), normalMap: asphaltNormal(), normalScale: new THREE.Vector2(0.55, 0.55), roughness: wx === 'w' ? 0.22 : 0.86, color: wx === 'w' ? 0x8c9196 : wx === 's' ? 0xd2d6da : 0xffffff, ...layer(n) })); }
+function roadMat(kind, n = 0) {
+  const wx = BUILD && BUILD.snow ? 's' : BUILD && BUILD.wet ? 'w' : '', photo = !!IMG.asphN;
+  return cached('m:road:' + kind + n + wx, () => new THREE.MeshStandardMaterial({ map: roadTex(kind), normalMap: photo ? imgTex('asphN', 3.5, 6) : asphaltNormal(), normalScale: photo ? new THREE.Vector2(0.9, 0.9) : new THREE.Vector2(0.55, 0.55), roughnessMap: photo && wx !== 'w' ? imgTex('asphR', 3.5, 6) : null, roughness: wx === 'w' ? 0.22 : photo ? 1.0 : 0.86, envMapIntensity: wx === 'w' ? 1 : 0.7, color: wx === 'w' ? 0x8c9196 : wx === 's' ? 0xd2d6da : photo ? 0xfff0dc : 0xffffff, ...layer(n) }));
+}
 function groundTex(kind) {
   return cached('t:ground' + kind, () => {
     const S = 512; const [c, g] = makeCanvas(S, S);
     const P = { snow: ['#e9eef2', ['#dfe6ec', '#f6f8fa', '#cfd8e0', '#e2e8ee', '#c3ccd4']], grass: ['#5a7a36', ['#6b8c40', '#4c6a2b', '#77964a', '#567536', '#86a352']], forest: ['#46572c', ['#3b4a24', '#55673a', '#5c4a2e', '#425a2b', '#6d5a3a']], city: ['#5f7a3a', ['#6b8a42', '#4f6a2e', '#728f4a', '#58733a']] }[kind];
+    if (IMG.grassC && kind !== 'snow') {
+      // fotka trávy dobarvená podle prostředí (louka, město, les)
+      tileImg(g, IMG.grassC, S, S, S / 2, S / 2);
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = { grass: '#8fd05a', city: '#93c95e', forest: '#6f9a48' }[kind]; g.fillRect(0, 0, S, S);
+      g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(0, 0, S, S);
+      return toTex(c);
+    }
     g.fillStyle = P[0]; g.fillRect(0, 0, S, S);
     speckle(g, S, S, 16000, P[1], 2);
     g.lineWidth = 1;
@@ -52,6 +71,7 @@ function groundGeo() {
 }
 function pavingMat() {
   return cached('m:paving', () => {
+    if (IMG.pavC) return new THREE.MeshStandardMaterial({ map: imgTex('pavC', 1, 1, true), normalMap: imgTex('pavN', 1, 1), normalScale: new THREE.Vector2(1.1, 1.1), roughnessMap: imgTex('pavR', 1, 1), roughness: 1, envMapIntensity: 0.7, color: 0xfff3e6 });
     const S = 256, P = pbr(S, S);
     P.rect(0, 0, S, S, '#6a6964', 0.25, 1);
     const st = 8;
@@ -249,6 +269,29 @@ function signTexture(type, arg) {
       case 'town':
         g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.lineWidth = 14; g.strokeStyle = '#111'; g.strokeRect(14, 14, W - 28, H - 28);
         g.fillStyle = '#111'; g.font = '800 ' + (arg.length > 12 ? 70 : 88) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(arg.toUpperCase(), W / 2, H / 2 + 4); break;
+      case 'p7': case 'p8': {
+        // P7 přednost protijedoucích (kruh, naše šipka červená) / P8 přednost před protijedoucími (modrý čtverec, naše šipka bílá)
+        const arrow = (x, up, col, k = 1) => { g.fillStyle = col; const d = up ? 1 : -1, tip = 128 - d * 78 * k, tail = 128 + d * 78 * k, hl = 42 * k, hb = tip + d * hl; g.fillRect(x - 10 * k, Math.min(hb, tail), 20 * k, Math.abs(tail - hb)); poly([[x, tip], [x + 28 * k, hb], [x - 28 * k, hb]]); g.fill(); };
+        if (type === 'p7') {
+          g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.arc(128, 128, 108, 0, Math.PI * 2); g.lineWidth = 28; g.strokeStyle = '#d42a20'; g.stroke();
+          arrow(98, false, '#111', 0.95); arrow(158, true, '#d42a20', 0.95);
+        } else {
+          g.fillStyle = '#1b5bb8'; g.beginPath(); g.roundRect(8, 8, 240, 240, 18); g.fill(); g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke();
+          arrow(94, false, '#d42a20', 0.85); arrow(160, true, '#fff', 1.05);
+        }
+        break;
+      }
+      case 'keepLeft':
+        g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.fillStyle = '#1b5bb8'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke();
+        g.save(); g.translate(128, 128); g.rotate(Math.PI * 0.75); g.fillStyle = '#fff'; g.fillRect(-13, -20, 26, 84); poly([[0, -78], [44, -14], [-44, -14]]); g.fill(); g.restore(); break;
+      case 'parking':
+        g.fillStyle = '#1b5bb8'; g.beginPath(); g.roundRect(8, 8, 240, 240, 18); g.fill(); g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke();
+        g.fillStyle = '#fff'; g.font = '800 190px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P', 128, 140); break;
+      case 'zone30':
+        g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.lineWidth = 10; g.strokeStyle = '#111'; g.strokeRect(8, 8, W - 16, H - 16);
+        g.beginPath(); g.arc(128, 100, 72, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 16; g.strokeStyle = '#d42a20'; g.stroke();
+        g.fillStyle = '#111'; g.font = '800 80px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('30', 128, 106);
+        g.font = '800 52px ' + FONT; g.fillText('ZÓNA', 128, 212); break;
       case 'hwy':
         g.fillStyle = '#0b6e3f'; g.fillRect(0, 0, W, H); g.lineWidth = 10; g.strokeStyle = '#fff'; g.strokeRect(12, 12, W - 24, H - 24);
         g.fillStyle = '#fff'; g.font = '700 70px ' + FONT; g.textBaseline = 'middle';
@@ -268,6 +311,16 @@ function addSign(parent, type, x, s, o = {}) {
   const f = new THREE.Mesh(vPlane, signMat(type, o.arg)); f.scale.set(w, h, 1); f.position.set(0, base + h / 2, 0.05); grp.add(f);
   const b = new THREE.Mesh(vPlane, signBack(type, o.arg)); b.rotation.y = Math.PI; b.scale.set(w, h, 1); b.position.set(0, base + h / 2, 0.04); grp.add(b);
   grp.position.set(x, 0, Z(s)); grp.rotation.y = o.rot || 0; parent.add(grp); return grp;
+}
+// dodatková tabulka (např. E1 „100 m") pod značkou
+function eplateMat(text) {
+  return cached('m:eplate' + text, () => { const [c, g] = makeCanvas(256, 128); g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 128); g.lineWidth = 10; g.strokeStyle = '#111'; g.strokeRect(9, 9, 238, 110); g.fillStyle = '#111'; g.font = '800 64px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 68); const t = toTex(c, false); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }); });
+}
+function addPlated(parent, type, x, s, text, o = {}) {
+  const size = o.size || 0.8, ph = size * 0.42, grp = addSign(parent, type, x, s, { ...o, h: (o.h ?? 2.0) + ph + 0.04 });
+  const f = new THREE.Mesh(vPlane, eplateMat(text)); f.scale.set(size * 0.84, ph, 1); f.position.set(0, (o.h ?? 2.0) + ph / 2, 0.05); grp.add(f);
+  const b = new THREE.Mesh(vPlane, signBack('limit')); b.rotation.y = Math.PI; b.scale.set(size * 0.84, ph, 1); b.position.set(0, (o.h ?? 2.0) + ph / 2, 0.04); grp.add(b);
+  return grp;
 }
 function textPlate(text, bg, fg) {
   return cached('m:plate' + text + bg, () => {

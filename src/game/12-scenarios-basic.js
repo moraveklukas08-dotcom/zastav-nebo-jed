@@ -109,7 +109,7 @@ function scChild(T) {
   const G = sc.group;
   buildVillage(sc, { len: C + 300, name: 'Horní Lhota', churchS: C + 160 });
   addSign(G, 'children', 4.4, trig - 22);
-  for (const s of [C + 3.6, C - 3.4, C - 10, C + 18, C - 40]) { const c = makeCar(pick(CAR_COLORS)); c.position.set(4.15, 0, Z(s)); G.add(c); }
+  for (const s of [C + 3.6, C - 3.4, C - 10, C + 18, C - 40]) { const c = makeCar(pick(CAR_COLORS), null, true); c.position.set(4.15, 0, Z(s)); G.add(c); }
   oncoming(sc, -1.75, trig - 25, 13);
   const tT = trig / v;
   const ph = { type: 'moving', triggerS: trig, stopS, kind: 'vulnerable', crashS: C - 2.7 };
@@ -308,7 +308,7 @@ function scStop(T) {
   const v = sc.v, trig = 55, stopS = trig + decDist(v, T), X = stopS + 7.2; sc.endS = X + 45;
   const G = sc.group;
   buildVillage(sc, { len: X + 260, crossS: X, walls: true, name: 'Dolní Bukovany', churchS: X + 120 });
-  addSign(G, 'stop', 4.4, X - 5.8); line(G, 1.75, X - 5, 3.3, 0.5);
+  addSign(G, 'stop', 4.4, X - 5.8); line(G, 1.75, X - 5, 3.3, 0.5); addPlated(G, 'stop', 4.5, X - 85, '80 m', { size: 0.7 });
   addSign(G, 'main', -5.6, X + 5.6, { rot: -Math.PI / 2 }); addSign(G, 'main', 5.6, X - 5.7, { rot: Math.PI / 2 });
   const tT = trig / v, zF = Z(X + 1.75), zN = Z(X - 1.75);
   const LP = [[-150, zN], [220, zN]], RP = [[150, zF], [-220, zF]];

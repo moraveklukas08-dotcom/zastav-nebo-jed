@@ -6,7 +6,8 @@ function playerLogic(dt) {
     case 'cruise': {
       if (G.mode === 'free' && P.brakeHeld && !S.pending) P.v = Math.max(0, P.v - 5 * dt); else followSpeed(dt);
       const nx = S.phases[S.pi];
-      if (nx && !nx.started && nx.type === 'moving' && P.s >= nx.triggerS) startDecision(nx);
+      if (nx && !nx.started && nx.type === 'standing' && !S.pending) S.pi++;
+      else if (nx && !nx.started && nx.type === 'moving' && P.s >= nx.triggerS) startDecision(nx);
       if (S.pending) {
         const pp = S.pending;
         const hit = pp.crashCheck ? pp.crashCheck() : pp.kind === 'vulnerable' ? P.s >= pp.crashS - 7 : P.s >= pp.crashS;
@@ -39,10 +40,11 @@ function playerLogic(dt) {
         if (ph.onResume) ph.onResume();
         S.pi++; S.cur = null; const nx = S.phases[S.pi];
         if (nx && nx.type === 'standing' && P.mode === 'stopped' && ph.stopCorrect) { if (nx.onPrep) nx.onPrep(); P.mode = 'waitStand'; S.wait = 0.7; }
-        else { if (nx && nx.type === 'standing') S.pi = S.phases.length; P.mode = 'cruise'; }
+        else { while (S.phases[S.pi] && S.phases[S.pi].type === 'standing') S.pi++; P.mode = 'cruise'; }
       }
       break;
     }
+    case 'recover': { P.v = 0; P.stopT += dt; const h = S.recoverH; if (P.stopT > 1.2 && (!h || h.frozen || h.s > h.conflictS + 6 || h.s >= h.total)) { S.recoverH = null; P.mode = 'cruise'; } break; }
     case 'waitStand': S.wait -= dt; if (S.wait <= 0) startDecision(S.phases[S.pi]); break;
     case 'crash': P.v = Math.max(0, P.v - 28 * dt); P.crashT += dt; if (P.crashT > 1.8) startReplay(); break;
     case 'nearmiss': P.v = Math.max(0, P.v - P.decel * dt); P.crashT += dt; if (P.v === 0 && P.crashT > 1.9) startReplay(); break;
@@ -89,7 +91,7 @@ function updateCamera(dt) {
   const p = r.at(P.s), a = r.at(Math.max(0, P.s - 0.5)), b = r.at(P.s + 3);
   let dx = b.x - a.x, dz = b.z - a.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
   const heading = Math.atan2(-dx, -dz);
-  const yt = THREE.MathUtils.clamp((keys.left ? 1.15 : 0) - (keys.right ? 1.15 : 0) + dragYaw, -1.3, 1.3);
+  const yt = THREE.MathUtils.clamp((keys.left ? 1.15 : 0) - (keys.right ? 1.15 : 0) + dragYaw + (S.look || 0), -1.3, 1.3);
   P.yaw += (yt - P.yaw) * Math.min(1, dt * 5);
   const ac = (P.v - P.lastV) / Math.max(dt, 1e-3); P.lastV = P.v; P.acc += (ac - P.acc) * Math.min(1, dt * 6);
   const pt = THREE.MathUtils.clamp(P.acc * 0.0045, -0.05, 0.02); P.pitch += (pt - P.pitch) * Math.min(1, dt * 5);

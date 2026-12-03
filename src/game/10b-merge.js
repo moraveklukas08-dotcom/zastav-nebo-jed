@@ -1,7 +1,9 @@
 /* ============================== static geometry merging ============================== */
-// Spojí statické objekty scény (domy, chodníky, lampy…) podle materiálu a 80m úseků
+// Spojí statické objekty scény (domy, chodníky, lampy…) podle materiálu a 200m úseků
 // do několika velkých meshů. Výrazně snižuje počet vykreslovacích volání.
 // Vynechává herce, objekty s animací (tickers, userData.dynamic) a víceúrovňové materiály.
+// velikost spojovaných bloků: větší = méně vykreslovacích volání (trojúhelníků je málo, volání drahá)
+const MERGE_Z = 200, MERGE_X = 300, MERGE_ONE = 40000;
 function mergeStatic(sc) {
   const G = sc.group; G.updateMatrixWorld(true);
   const skip = new Set(sc.actors.map(a => a.obj)); for (const t of sc.tickers) if (t.isObject3D) skip.add(t);
@@ -14,21 +16,29 @@ function mergeStatic(sc) {
         const mtl = o.material[gr.materialIndex]; if (!mtl || mtl.transparent) continue;
         const sub = g.clone(); sub.clearGroups(); sub.setIndex(Array.from(idx.subarray(gr.start, gr.start + gr.count)));
         const attrs = Object.keys(sub.attributes).sort().join(',');
-        const key = mtl.uuid + '|' + attrs + '|1|' + (o.castShadow ? 1 : 0) + '|' + o.renderOrder + '|' + Math.floor(-wp.z / 80) + '|' + Math.floor(wp.x / 120);
+        const key = mtl.uuid + '|' + attrs + '|1|' + (o.castShadow ? 1 : 0) + '|' + o.renderOrder;
         let bk = buckets.get(key); if (!bk) buckets.set(key, bk = { mat: mtl, cast: o.castShadow, ro: o.renderOrder, list: [] });
-        bk.list.push({ geometry: sub, matrixWorld: o.matrixWorld, owner: o, temp: true });
+        bk.list.push({ geometry: sub, matrixWorld: o.matrixWorld, owner: o, temp: true, cell: Math.floor(-wp.z / MERGE_Z) + '|' + Math.floor(wp.x / MERGE_X) });
       }
       multi.push(o);
     }
     if (!blocked && o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.geometry && o.geometry.attributes.position && !o.material.transparent) {
       const g = o.geometry, attrs = Object.keys(g.attributes).sort().join(','), wp = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
-      const key = o.material.uuid + '|' + attrs + '|' + (g.index ? 1 : 0) + '|' + (o.castShadow ? 1 : 0) + '|' + o.renderOrder + '|' + Math.floor(-wp.z / 80) + '|' + Math.floor(wp.x / 120);
+      const key = o.material.uuid + '|' + attrs + '|' + (g.index ? 1 : 0) + '|' + (o.castShadow ? 1 : 0) + '|' + o.renderOrder;
       let b = buckets.get(key); if (!b) buckets.set(key, b = { mat: o.material, cast: o.castShadow, ro: o.renderOrder, list: [] });
-      b.list.push(o);
+      o.userData.cell = Math.floor(-wp.z / MERGE_Z) + '|' + Math.floor(wp.x / MERGE_X); b.list.push(o);
     }
     for (const c of o.children) visit(c, blocked);
   };
   for (const c of G.children) visit(c, false);
+  // materiál s malým počtem vrcholů spojíme do jednoho kusu pro celou scénu (jedno volání),
+  // těžší geometrii rozdělíme na bloky, aby fungovalo ořezání mimo záběr
+  for (const [key, b] of [...buckets]) {
+    const verts = b.list.reduce((a, o) => a + o.geometry.attributes.position.count, 0);
+    if (verts < MERGE_ONE) continue;
+    buckets.delete(key);
+    for (const o of b.list) { const c = o.temp ? o.cell : o.userData.cell, k2 = key + '|' + c; let b2 = buckets.get(k2); if (!b2) buckets.set(k2, b2 = { mat: b.mat, cast: b.cast, ro: b.ro, list: [] }); b2.list.push(o); }
+  }
   let merged = 0;
   for (const b of buckets.values()) {
     if (b.list.length < 2 && !b.list.some(o => o.temp)) continue;

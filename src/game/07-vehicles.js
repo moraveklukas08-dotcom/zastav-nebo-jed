@@ -10,10 +10,24 @@ const CAR_TYPES = {
   hatch: { L: 4.0, wb: [-1.25, 1.22], body: [[-2.0, 0.3], [-2.05, 0.6], [-1.86, 0.84], [-0.8, 0.98], [1.85, 0.98], [2.0, 0.92], [2.02, 0.6], [1.98, 0.3]], glass: [[-0.8, 0.96], [-0.15, 1.41], [1.6, 1.41], [1.94, 0.96]], roof: [[-0.2, 1.39], [1.66, 1.39], [1.62, 1.46], [-0.14, 1.46]], lampY: 0.8 },
   suv: { L: 4.6, wb: [-1.45, 1.42], body: [[-2.3, 0.38], [-2.35, 0.72], [-2.16, 1.0], [-1.0, 1.12], [2.15, 1.12], [2.3, 1.05], [2.32, 0.7], [2.28, 0.38]], glass: [[-1.0, 1.1], [-0.45, 1.6], [2.0, 1.6], [2.2, 1.1]], roof: [[-0.5, 1.58], [2.06, 1.58], [2.02, 1.67], [-0.44, 1.67]], lampY: 0.92 },
 };
-function lampSet(g, W, L, yF, yR, zF, zR) {
-  const brake = new THREE.MeshStandardMaterial({ color: 0x4a0000, emissive: 0xff1a10, emissiveIntensity: 0.6 });
-  const indL = new THREE.MeshStandardMaterial({ color: 0x553300, emissive: 0xff9a00, emissiveIntensity: 0 });
-  const indR = indL.clone();
+// dotvaruje vytaženou karoserii: zaoblené rohy při pohledu shora, vypouklé boky
+// a okna se střechou zužující se směrem nahoru (jako u skutečných aut)
+function shapeCar(geo, T, part) {
+  const p = geo.attributes.position, L = T.L, yb = T.glass[0][1], yt = T.roof[2][1];
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i); const y = p.getY(i), z = p.getZ(i);
+    const e = Math.max(0, (Math.abs(z) - (L / 2 - 0.6)) / 0.6); x *= 1 - 0.085 * e * e;
+    if (part === 'b') { const t = THREE.MathUtils.clamp((y - 0.6) / 0.38, -1, 1); x *= 1 - 0.04 * t * t; }
+    else { const t = THREE.MathUtils.clamp((y - yb) / (yt - yb), 0, 1); x *= 1 - 0.17 * t; }
+    p.setX(i, x);
+  }
+  geo.computeVertexNormals(); return geo;
+}
+function lampSet(g, W, L, yF, yR, zF, zR, parked) {
+  // zaparkovaná auta sdílí materiály světel, takže se dají sloučit do pár vykreslení
+  const brake = parked ? mat(parked === 'brake' ? 'brakeOn' : 'brakeOff', { color: 0x4a0000, emissive: 0xff1a10, emissiveIntensity: parked === 'brake' ? 3.6 : 0.6 }) : new THREE.MeshStandardMaterial({ color: 0x4a0000, emissive: 0xff1a10, emissiveIntensity: 0.6 });
+  const indL = parked ? mat('indOff', { color: 0x553300, emissive: 0xff9a00, emissiveIntensity: 0 }) : new THREE.MeshStandardMaterial({ color: 0x553300, emissive: 0xff9a00, emissiveIntensity: 0 });
+  const indR = parked ? indL : indL.clone();
   for (const sx of [-1, 1]) {
     RB(g, 0.38, 0.13, 0.08, 0.03, M.head, sx * (W / 2 - 0.32), yF, zF, false);
     RB(g, 0.36, 0.14, 0.08, 0.03, brake, sx * (W / 2 - 0.3), yR, zR, false);
@@ -26,6 +40,7 @@ function lampSet(g, W, L, yF, yR, zF, zR) {
     for (const sx of [-1, 1]) { const s = new THREE.Sprite(wm); s.scale.setScalar(1.6); s.position.set(sx * (W / 2 - 0.32), yF, zF - 0.1); g.add(s); const r = new THREE.Sprite(rm); r.scale.setScalar(0.8); r.position.set(sx * (W / 2 - 0.3), yR, zR + 0.1); g.add(r); }
   }
   g.userData.blink = null;
+  if (parked) { g.userData.setBrake = g.userData.setBlink = () => {}; return; }
   g.userData.setBrake = b => { brake.emissiveIntensity = b ? 3.6 : 0.6; };
   g.userData.setBlink = m => { g.userData.blink = m; };
   const prev = g.userData.tick;
@@ -50,19 +65,27 @@ function plateMat(i) {
     const t = toTex(c, false); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.4 });
   });
 }
-function makeCar(color, type) {
+function makeCar(color, type, parked) {
   type = type || pick(['sedan', 'sedan', 'hatch', 'hatch', 'suv']);
   const T = CAR_TYPES[type], g = new THREE.Group(), W = 1.8, paint = paintMat(color);
-  const body = new THREE.Mesh(cached('g:car:' + type + ':b', () => extrudeProfile(T.body, W - 0.16, 0.08)), paint); body.castShadow = body.receiveShadow = true; g.add(body);
-  const gl = new THREE.Mesh(cached('g:car:' + type + ':g', () => extrudeProfile(T.glass, W - 0.3, 0.04)), M.glass); gl.castShadow = true; g.add(gl);
-  g.add(new THREE.Mesh(cached('g:car:' + type + ':r', () => extrudeProfile(T.roof, W - 0.26, 0.04)), paint));
+  const body = new THREE.Mesh(cached('g:car:' + type + ':b', () => shapeCar(extrudeProfile(T.body, W - 0.16, 0.08), T, 'b')), paint); body.castShadow = body.receiveShadow = true; g.add(body);
+  const gl = new THREE.Mesh(cached('g:car:' + type + ':g', () => shapeCar(extrudeProfile(T.glass, W - 0.3, 0.04), T, 'g')), M.glass); gl.castShadow = true; g.add(gl);
+  g.add(new THREE.Mesh(cached('g:car:' + type + ':r', () => shapeCar(extrudeProfile(T.roof, W - 0.26, 0.04), T, 'r')), paint));
   const gy = (T.glass[0][1] + T.glass[1][1]) / 2;
-  B(g, W - 0.2, T.glass[1][1] - T.glass[0][1] - 0.05, 0.1, paint, 0, gy, (T.glass[1][0] + T.glass[2][0]) / 2 + 0.25, false);
+  B(g, W - 0.34, T.glass[1][1] - T.glass[0][1] - 0.05, 0.1, paint, 0, gy, (T.glass[1][0] + T.glass[2][0]) / 2 + 0.25, false);
+  // lišta pod okny, tmavé prahy a podběhy kol
+  const gz0 = T.glass[0][0], gz1 = T.glass[3][0]; B(g, W - 0.12, 0.035, gz1 - gz0 - 0.2, M.black, 0, T.glass[0][1] + 0.005, (gz0 + gz1) / 2, false);
+  B(g, W + 0.005, 0.11, T.wb[1] - T.wb[0] - 0.85, M.plastic, 0, 0.36, (T.wb[0] + T.wb[1]) / 2, false);
+  const arch = cached('g:arch', () => new THREE.RingGeometry(0.35, 0.45, 14, 1, 0, Math.PI));
+  for (const sx of [-1, 1]) for (const wz of T.wb) { const a = new THREE.Mesh(arch, M.plastic); a.rotation.y = sx * Math.PI / 2; a.position.set(sx * (W / 2 + 0.004), 0.33, wz); g.add(a); }
+  // spáry dveří a kliky
+  const zB = (T.glass[1][0] + T.glass[2][0]) / 2 + 0.25; for (const z of [T.glass[0][0] + 0.12, zB, T.wb[1] - 0.48]) B(g, W + 0.004, 0.5, 0.014, M.black, 0, 0.68, z, false);
+  for (const z of [zB - 0.3, T.wb[1] - 0.78]) B(g, W + 0.03, 0.035, 0.16, M.plastic, 0, 0.86, z, false);
   RB(g, W + 0.02, 0.2, 0.3, 0.06, M.plastic, 0, 0.4, -T.L / 2 + 0.1, false);
   RB(g, W + 0.02, 0.2, 0.3, 0.06, M.plastic, 0, 0.4, T.L / 2 - 0.1, false);
   B(g, 0.9, 0.16, 0.05, M.black, 0, T.lampY - 0.05, -T.L / 2 - 0.04, false);
   wheelSet(g, W + 0.02, T.wb, 0.33);
-  lampSet(g, W, T.L, T.lampY, T.lampY + 0.04, -T.L / 2 - 0.02, T.L / 2 + 0.02);
+  lampSet(g, W, T.L, T.lampY, T.lampY + 0.04, -T.L / 2 - 0.02, T.L / 2 + 0.02, parked);
   const pm = plateMat((Math.random() * 10) | 0);
   for (const [z, ry] of [[-T.L / 2 - 0.045, Math.PI], [T.L / 2 + 0.045, 0]]) { const pl = new THREE.Mesh(vPlane, pm); pl.scale.set(0.52, 0.115, 1); pl.position.set(0, 0.5, z); pl.rotation.y = ry; g.add(pl); }
   for (const sx of [-1, 1]) RB(g, 0.16, 0.11, 0.13, 0.035, paint, sx * (W / 2 + 0.06), T.glass[0][1] + 0.08, T.glass[0][0] + 0.38, false);

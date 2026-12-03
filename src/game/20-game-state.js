@@ -57,7 +57,7 @@ function resolve(choice) {
   else if (eff === 'stop') grade = 'wrongStop';
   else grade = 'wrongGo';
   const correct = grade === 'ok' || grade === 'cautious';
-  const entry = { title: S.title, place: S.place, cat: S.cat, step: ph !== S.phases[0] ? 'pokračování' : '', answer: ans, choice: timeout ? 'nic' : choice, correct, rt: timeout ? null : rt, note: correct ? ph.ok : ph.bad, pts: 0, timeout, grade };
+  const entry = { title: S.title, place: S.place, cat: ph.cat || S.cat, step: ph.label || (ph !== S.phases[0] ? 'pokračování' : ''), answer: ans, choice: timeout ? 'nic' : choice, correct, rt: timeout ? null : rt, note: correct ? ph.ok : ph.bad, pts: 0, timeout, grade };
   if (correct && !timeout) {
     G.streak = grade === 'ok' ? G.streak + 1 : 0;
     const base = (100 + 100 * Math.max(0, 1 - rt / S.T)) * (1 + Math.min(Math.max(G.streak - 1, 0), 10) * 0.1);
@@ -71,7 +71,7 @@ function resolve(choice) {
     if (grade === 'harsh') { ui.toast('Moc prudce', 'Stačilo zpomalit. ' + ph.ok, 'warn'); AU.bad(); }
   }
   G.log.push(entry); ui.stats();
-  if (!S.attract) recordStat(S.cat, correct, timeout ? null : rt);
+  if (!S.attract) recordStat(ph.cat || S.cat, correct, timeout ? null : rt);
   const slowV = ph.slowTo ? ph.slowTo / 3.6 : Math.max(3, P.v * 0.45);
   if (grade === 'ok' || grade === 'cautious' || grade === 'wrongStop' || grade === 'harsh') {
     if (eff === 'go') { S.pi++; S.cur = null; P.mode = 'cruise'; return; }
@@ -80,6 +80,8 @@ function resolve(choice) {
     else { P.mode = 'stopped'; P.stopT = 0; }
     return;
   }
+  // riskantní, ale bez oběti: varování bez ztráty života
+  if (ph.goWarn && eff === 'go' && !ph.hazard) { ui.toast('Riskantní', ph.goWarn, 'warn'); AU.bad(); S.pi++; S.cur = null; P.mode = 'cruise'; return; }
   if (eff === 'slow') P.cruise = slowV;
   if (ph.hazard || ph.crashCheck) {
     const ok = retime(ph);
@@ -108,20 +110,22 @@ function canResume(ph) {
 function loseLife() { G.lives = Math.max(0, G.lives - 1); ui.stats(); if (navigator.vibrate) try { navigator.vibrate(180); } catch (e) {} }
 function markMistake(ph) { const r = S.route.at(P.s); S.mistake = { ph, t: S.time, x: r.x, z: r.z, dx: r.dx, dz: r.dz }; }
 function crash(ph) {
-  S.pending = null; P.mode = 'crash'; P.crashT = 0; P.shake = reduceMotion ? 0.2 : 1; markMistake(ph);
+  S.pending = null; S.crashed = true; P.mode = 'crash'; P.crashT = 0; P.shake = reduceMotion ? 0.2 : 1; markMistake(ph);
   ui.flash('on'); AU.crash();
   if (ph.hazard) { const a = ph.hazard; a.frozen = true; a.obj.rotation.y += (Math.random() < 0.5 ? -1 : 1) * 0.28; }
   loseLife(); ui.toast(ph.crashTitle || 'Nehoda!', ph.bad, 'bad'); AU.siren(0, 0); AU.moto(0);
   if (G.log.length) G.log[G.log.length - 1].crash = true;
 }
 function nearMiss(ph) {
-  S.pending = null; P.mode = 'nearmiss'; P.crashT = 0; markMistake(ph);
+  S.pending = null; P.mode = 'nearmiss'; P.crashT = 0; markMistake(ph); if (S.chain) S.pi = nextStation(ph);
   const d = Math.max(1, (ph.crashS - 0.4) - P.s); P.decel = P.v * P.v / (2 * d);
   AU.screech(); P.shake = reduceMotion ? 0.1 : 0.35; ui.flash('warn');
   if (ph.hazard) { ph.hazard.v = ph.hazard.tv = Math.max(ph.hazard.v, 1.2); }
   loseLife(); ui.toast('O vlas!', ph.bad, 'bad');
 }
-function violation(ph, title) { if (ph.hazard && !ph.static && !ph.hazard.frozen) { const h = ph.hazard; if (h.s < h.conflictS) h.holdUntil = (ph.crashS || P.s) + 14; } S.pending = null; markMistake(ph); S.replayAt = S.time + 1.6; loseLife(); ui.toast(title, ph.bad, 'bad'); AU.bad(); S.pi = S.phases.length; S.cur = null; P.mode = 'cruise'; }
+function violation(ph, title) { if (ph.hazard && !ph.static && !ph.hazard.frozen) { const h = ph.hazard; if (h.s < h.conflictS) h.holdUntil = (ph.crashS || P.s) + 14; } S.pending = null; markMistake(ph); S.replayAt = S.time + 1.6; loseLife(); ui.toast(title, ph.bad, 'bad'); AU.bad(); S.pi = S.chain ? nextStation(ph) : S.phases.length; S.cur = null; P.mode = 'cruise'; }
+// v souvislé jízdě chyba ukončí jen aktuální úsek, jízda pokračuje dalším
+function nextStation(ph) { const i = S.phases.findIndex(q => q.st > ph.st); return i < 0 ? S.phases.length : i; }
 function nextScenario() { const recent = G.list.slice(-5); let f, n = 0; do { f = pick(SCENARIOS); n++; } while (recent.includes(f) && n < 50); return f; }
 function endScene() {
   if (!S || S.ending) return; S.ending = true; ui.decide(false); ui.replay(false);

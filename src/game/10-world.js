@@ -29,12 +29,12 @@ function gable(G, w, d, rh, roofM, x, y, z, rotY, wallM) {
 function building(G, xc, sc, xw, zd, h, face, style) {
   const ci = (Math.random() * 20) | 0, z = Z(sc);
   if (style === 'panel') {
-    const fm = facadeMat('panel', ci); const m = new THREE.Mesh(bgeo(xw, h, zd, 3, 3), [fm, fm, M.roofFlat, M.roofFlat, fm, fm]); m.position.set(xc, h / 2, z); m.castShadow = m.receiveShadow = true; G.add(m);
+    const fm = facadeMat('panel', ci % 10); const m = new THREE.Mesh(bgeo(xw, h, zd, 3, 3), [fm, fm, M.roofFlat, M.roofFlat, fm, fm]); m.position.set(xc, h / 2, z); m.castShadow = m.receiveShadow = true; G.add(m);
     B(G, xw + 0.2, 0.5, zd + 0.2, M.concrete, xc, h + 0.25, z); return;
   }
-  const gf = 4.2, up = h - gf, sm = shopMat(ci);
+  const gf = 4.2, up = h - gf, sm = shopMat(ci % 6);
   const g1 = new THREE.Mesh(bgeo(xw, gf, zd, 3, gf), [sm, sm, M.roofFlat, M.roofFlat, sm, sm]); g1.position.set(xc, gf / 2, z); g1.castShadow = g1.receiveShadow = true; G.add(g1);
-  const fm = facadeMat(style, ci % FACADE_COLS.length);
+  const fm = facadeMat(style, ci % 8);
   const g2 = new THREE.Mesh(bgeo(xw, up, zd, 3, 3), [fm, fm, M.roofFlat, M.roofFlat, fm, fm]); g2.position.set(xc, gf + up / 2, z); g2.castShadow = g2.receiveShadow = true; G.add(g2);
   B(G, xw + 0.3, 0.3, zd + 0.3, M.concrete, xc, gf + 0.05, z, false);
   B(G, xw + 0.5, 0.4, zd + 0.5, M.concrete, xc, h + 0.18, z);
@@ -135,15 +135,17 @@ function powerLine(G, x, s0, s1) { const poles = [], wires = []; for (let s = s0
 function oncoming(sc, x, meetS, v) { const pts = [[x, Z(meetS + 1400)], [x, Z(-300)]]; const tm = meetS / sc.v; return spawn(sc, makeCar(pick(CAR_COLORS)), pts, { v, conflictS: 1400, tA: tm }); }
 
 function buildCity(sc, o) {
-  const G = sc.group, len = o.len, X = o.crossS;
+  const G = sc.group, len = o.len, XS = o.crosses || (o.crossS != null ? [o.crossS] : []), X = XS[0];
   ground(G, 'city'); road(G, 'city', 0, -40, len);
-  const gaps = X != null ? [[X - 3.5, X + 3.5]] : [];
+  const gaps = XS.map(x => [x - 3.5, x + 3.5]);
   for (const [a, b] of segs(-40, len, gaps)) { sidewalk(G, 3.5, 6.5, a, b, 'x'); sidewalk(G, -6.5, -3.5, a, b, 'x'); }
   if (o.cycleRight) { for (const [a, b] of segs(-40, len, gaps)) FL(G, 1.4, b - a, mat('cycle', { color: 0x9a4a3c, roughness: 0.9, ...layer(1) }), 5.6, 0.152, Z((a + b) / 2)); if (X != null) { FL(G, 1.4, 7, mat('cyclex', { color: 0x9a4a3c, roughness: 0.9, ...layer(3) }), 5.6, 0.012, Z(X)); for (let s = X - 3.3; s < X + 3.5; s += 0.9) { line(G, 4.95, s, 0.3, 0.45); line(G, 6.25, s, 0.3, 0.45); } } }
-  const bgap = X != null ? [[X - 26, X + 26]] : [];
+  const bgap = XS.map(x => [x - 26, x + 26]);
   const pan = o.panel ?? 0.15;
-  for (const [a, b] of segs(-40, len, bgap)) { rowZ(G, 1, 7.5, a, b, pan); rowZ(G, -1, 7.5, a, b, pan); }
-  if (X != null) {
+  const lotG = o.lot ? [[o.lot[0] - 2, o.lot[1] + 2]] : [];
+  for (const [a, b] of segs(-40, len, bgap.concat(lotG))) rowZ(G, 1, 7.5, a, b, pan);
+  for (const [a, b] of segs(-40, len, bgap)) rowZ(G, -1, 7.5, a, b, pan);
+  for (const X of XS) {
     crossRoad(G, 'city', X, -240, 240); patch(G, 0, X, 7, 7);
     for (const xs of [-1, 1]) for (const sd of [-1, 1]) {
       sidewalk(G, xs > 0 ? 6.5 : -240, xs > 0 ? 240 : -6.5, sd > 0 ? X + 3.5 : X - 6.5, sd > 0 ? X + 6.5 : X - 3.5);
@@ -155,13 +157,14 @@ function buildCity(sc, o) {
     trees(G, tl, 'leaf'); bushes(G, bl);
     const gl = []; for (const xs of [-1, 1]) for (const sd of [-1, 1]) for (let k = 0; k < 90; k++) gl.push([xs * rand(7.5, 25), X + sd * rand(7.5, 25), rand(0.6, 1)]); grassTufts(G, gl);
   }
-  if (o.alley !== false) { const tl = []; for (let s = 12; s < len - 20; s += 15) for (const sd of [-1, 1]) { if (X != null && Math.abs(s - X) < 30) continue; if (o.noTreeAt && o.noTreeAt.some(q => Math.abs(q - s) < 12)) continue; if (chance(0.75)) tl.push([sd * 6.05, s, rand(0.65, 0.8)]); } trees(G, tl, 'leaf'); }
+  if (o.alley !== false) { const tl = []; for (let s = 12; s < len - 20; s += 15) for (const sd of [-1, 1]) { if (XS.some(x => Math.abs(s - x) < 30)) continue; if (o.noTreeAt && o.noTreeAt.some(q => Math.abs(q - s) < 12)) continue; if (sd > 0 && o.lot && s > o.lot[0] - 3 && s < o.lot[1] + 3) continue; if (chance(0.75)) tl.push([sd * 6.05, s, rand(0.65, 0.8)]); } trees(G, tl, 'leaf'); }
   const mh = cached('g:manhole', () => new THREE.CircleGeometry(0.34, 20).rotateX(-Math.PI / 2)), mhm = mat('manhole', { color: 0x2f3235, metalness: 0.6, roughness: 0.55, ...layer(3) });
   for (let s = 20; s < len; s += rand(35, 60)) { const o = new THREE.Mesh(mh, mhm); o.position.set(pick([-1.75, 1.75]) + rand(-0.4, 0.4), 0.012, Z(s)); o.receiveShadow = true; G.add(o); }
-  for (let s = 6; s < len; s += 32) { if (X != null && Math.abs(s - X) < 10) continue; const side = (Math.round(s / 32) % 2) ? 1 : -1; streetLamp(G, side * 6.0, s + 7, side); if (chance(0.35)) bin(G, side * 6.1, s + 9); }
+  for (let s = 6; s < len; s += 32) { if (XS.some(x => Math.abs(s + 7 - x) < 10)) continue; const side = (Math.round(s / 32) % 2) ? 1 : -1; if (side > 0 && o.lot && s + 7 > o.lot[0] - 3 && s + 7 < o.lot[1] + 3) continue; streetLamp(G, side * 6.0, s + 7, side); if (chance(0.35)) bin(G, side * 6.1, s + 9); }
 }
 function cityPeds(sc, X, len, rightMin = 4.2, rightMax = 5.6) {
-  const ranges = X != null ? [[8, X - 12], [X + 12, Math.min(len, X + 140)]] : [[8, len]];
+  const XS = Array.isArray(X) ? X : X != null ? [X] : [];
+  const ranges = segs(8, XS.length === 1 ? Math.min(len, XS[0] + 140) : len, XS.map(x => [x - 12, x + 12]));
   for (let i = 0; i < 7; i++) {
     const [a, b] = pick(ranges); if (b - a < 15) continue; const side = chance(0.5) ? 1 : -1; const x = side > 0 ? rand(rightMin, rightMax) : -rand(4.2, 5.6); const fwd = chance(0.5);
     const pts = fwd ? [[x, Z(a)], [x, Z(b)]] : [[x, Z(b)], [x, Z(a)]];
@@ -179,19 +182,19 @@ function house(G, x, s, rot) {
   g.position.set(x, 0, Z(s)); g.rotation.y = rot; G.add(g);
 }
 function buildVillage(sc, o) {
-  const G = sc.group, len = o.len, X = o.crossS, bay = o.bay;
+  const G = sc.group, len = o.len, XS = o.crosses || (o.crossS != null ? [o.crossS] : []), X = XS[0], bays = o.bays || (o.bay ? [o.bay] : []), WA = o.wallsAt || (o.walls ? XS : []);
   ground(G, 'grass'); road(G, 'city', 0, -40, len);
-  const gaps = X != null ? [[X - 3.5, X + 3.5]] : [];
-  for (const [a, b] of segs(-40, len, gaps.concat(bay ? [bay] : []))) sidewalk(G, 3.5, 5.3, a, b, 'x');
+  const gaps = XS.map(x => [x - 3.5, x + 3.5]);
+  for (const [a, b] of segs(-40, len, gaps.concat(bays))) sidewalk(G, 3.5, 5.3, a, b, 'x');
   for (const [a, b] of segs(-40, len, gaps)) sidewalk(G, -5.3, -3.5, a, b, 'x');
-  if (bay) { FL(G, 3.4, bay[1] - bay[0], roadMat('plain', 1), 5.2, 0.003, Z((bay[0] + bay[1]) / 2), 7, 12); sidewalk(G, 6.9, 8.9, bay[0], bay[1], 'x'); }
-  if (X != null) { crossRoad(G, 'city', X, -240, 240); patch(G, 0, X, 7, 7); for (const xs of [-1, 1]) for (const sd of [-1, 1]) sidewalk(G, xs > 0 ? 5.3 : -240, xs > 0 ? 240 : -5.3, sd > 0 ? X + 3.5 : X - 5.3, sd > 0 ? X + 5.3 : X - 3.5); }
+  for (const bay of bays) { FL(G, 3.4, bay[1] - bay[0], roadMat('plain', 1), 5.2, 0.003, Z((bay[0] + bay[1]) / 2), 7, 12); sidewalk(G, 6.9, 8.9, bay[0], bay[1], 'x'); }
+  for (const X of XS) { crossRoad(G, 'city', X, -240, 240); patch(G, 0, X, 7, 7); for (const xs of [-1, 1]) for (const sd of [-1, 1]) sidewalk(G, xs > 0 ? 5.3 : -240, xs > 0 ? 240 : -5.3, sd > 0 ? X + 3.5 : X - 5.3, sd > 0 ? X + 5.3 : X - 3.5); }
   const tl = [], bl = [];
   for (const side of [-1, 1]) {
     let s = -30;
     while (s < len) {
-      if (X != null && Math.abs(s - X) < 24) { s = X + 24.5; continue; }
-      if (bay && side > 0 && s > bay[0] - 10 && s < bay[1] + 8) { s = bay[1] + 8; continue; }
+      const nx = XS.find(x => Math.abs(s - x) < 24); if (nx != null) { s = nx + 24.5; continue; }
+      const nb = side > 0 ? bays.find(b => s > b[0] - 10 && s < b[1] + 8) : null; if (nb) { s = nb[1] + 8; continue; }
       house(G, side * rand(14.5, 17), s, chance(0.5) ? 0 : Math.PI / 2);
       tl.push([side * rand(22, 30), s + rand(-6, 6), rand(0.8, 1.2)]);
       if (chance(0.6)) tl.push([side * rand(9.5, 11), s + rand(-7, 7), rand(0.55, 0.8)]);
@@ -199,20 +202,20 @@ function buildVillage(sc, o) {
       s += rand(18, 24);
     }
     const fg = gaps.map(([a, b]) => [a - 6, b + 6]);
-    if (o.walls && X != null) fg.push([X - 26, X]);
-    if (bay && side > 0) fg.push([bay[0] - 2, bay[1] + 2]);
+    for (const w of WA) fg.push([w - 26, w]);
+    if (side > 0) for (const bay of bays) fg.push([bay[0] - 2, bay[1] + 2]);
     for (const [a, b] of segs(-40, len, fg)) fence(G, side * 8.2, a, b);
   }
-  if (X != null) {
+  for (const X of XS) {
     for (const xs of [-1, 1]) for (const sd of [-1, 1]) { for (let x = 26; x < 190; x += rand(18, 24)) house(G, xs * x, X + sd * rand(14.5, 17), chance(0.5) ? 0 : Math.PI / 2); }
-    if (o.walls) for (const xs of [-1, 1]) { B(G, 0.5, 2.4, 20, M.wall, xs * 6.0, 1.2, Z(X - 16)); B(G, 20, 2.4, 0.5, M.wall, xs * 16, 1.2, Z(X - 6.0)); tl.push([xs * 12, X - 13, 1.2], [xs * 18, X - 18, 1.1]); }
+    if (WA.includes(X)) for (const xs of [-1, 1]) { B(G, 0.5, 2.4, 20, M.wall, xs * 6.0, 1.2, Z(X - 16)); B(G, 20, 2.4, 0.5, M.wall, xs * 16, 1.2, Z(X - 6.0)); tl.push([xs * 12, X - 13, 1.2], [xs * 18, X - 18, 1.1]); }
   }
   trees(G, tl, 'leaf'); bushes(G, bl); verge(G, -20, Math.min(len, 500), 5.5, 7.9, 1.4);
   const church = new THREE.Group(); const cw = mat('churchwall', { color: 0xf1ece2, roughness: 0.9 });
   B(church, 5, 18, 5, cw, 0, 9, 0); B(church, 9, 8, 18, cw, 0, 4, 11); gable(church, 9, 18, 4.5, roofTileMat(0x8f3b22), 0, 8, 11, 0, cw);
   const sp = new THREE.Mesh(cached('g:spire', () => new THREE.ConeGeometry(3.4, 9, 8)), mat('copper', { color: 0x4f7f6a, roughness: 0.7 })); sp.position.y = 22.5; sp.castShadow = true; church.add(sp);
   church.position.set(-32, 0, Z(Math.min(len - 40, (o.churchS ?? len * 0.7)))); G.add(church);
-  for (let s = 20; s < len; s += 40) { if (X != null && Math.abs(s - X) < 12) continue; streetLamp(G, -5.0, s, -1); }
+  for (let s = 20; s < len; s += 40) { if (XS.some(x => Math.abs(s - x) < 12)) continue; streetLamp(G, -5.0, s, -1); }
   if (o.name) addSign(G, 'town', 4.5, 10, { arg: o.name, size: 0.7, h: 1.6 });
 }
 function fields(G, len) {

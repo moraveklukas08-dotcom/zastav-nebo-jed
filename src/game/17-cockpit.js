@@ -2,7 +2,7 @@
 const cockpit = new THREE.Group(); carRig.add(cockpit);
 const CK = {};
 const mirrorRT = new THREE.WebGLRenderTarget(384, 128);
-const mirrorCam = new THREE.PerspectiveCamera(40, 3, 0.3, 600); mirrorCam.rotation.order = 'YXZ';
+const mirrorCam = new THREE.PerspectiveCamera(40, 3, 0.3, 260); mirrorCam.rotation.order = 'YXZ';
 {
   const dash = new THREE.MeshStandardMaterial({ color: 0x1c1e21, roughness: 0.8 });
   const hoodM = new THREE.MeshPhysicalMaterial({ color: 0x7a1414, metalness: 0.05, roughness: 0.5, clearcoat: 0.6, clearcoatRoughness: 0.25, envMapIntensity: 0.6 });

@@ -34,5 +34,7 @@ function gameParts() {
 export default defineConfig({
   base: './',
   plugins: [gameParts()],
-  build: { target: 'es2020', chunkSizeWarningLimit: 2500 },
+  // fotografické textury (CC0, Poly Haven) jsou malé, vložíme je přímo do JS:
+  // hra je pak jeden soubor JS a funguje i jako náhled bez dalších souborů
+  build: { target: 'es2020', chunkSizeWarningLimit: 2500, assetsInlineLimit: 200 * 1024 },
 });
