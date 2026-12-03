@@ -49,7 +49,9 @@ function stRound(sc, T, trigIn) {
       if (bike) a.y = 0.0;
       if (variant === 'fake') a.onUpdate = x => { if (x.s > ringS) x.obj.userData.setBlink('right'); };
       prime(a, T + (bike ? 0.4 : 0.6), vv);
-      if (bike) Object.assign(ph, { answer: 'stop', hazard: a, kind: 'vulnerable', clear: 4, ok: 'Po objezdu jel cyklista. Má přednost stejně jako auto, i když je pomalý a malý.', bad: 'Po kruhovém objezdu jel cyklista. Při vjezdu dáváš přednost všem na objezdu, i cyklistům.' });
+      // cyklista jede při vnějším okraji objezdu: konfliktní místo je dřív než u auta
+      if (bike) ph.crashS = r.sWhere(s => { const p = r.at(s + 2.2); return Math.hypot(p.x, -p.z - Rs) <= rr + 1.3; }, stopS - 6);
+      if (bike) Object.assign(ph, { answer: 'stop', hazard: a, kind: 'vulnerable', clear: 4, missV: vv, ok: 'Po objezdu jel cyklista. Má přednost stejně jako auto, i když je pomalý a malý.', bad: 'Po kruhovém objezdu jel cyklista. Při vjezdu dáváš přednost všem na objezdu, i cyklistům.' });
       else Object.assign(ph, { answer: 'stop', hazard: a, clear: 6, ok: variant === 'fake' ? 'Auto blikalo vpravo, ale nevyjelo. Blinkru na objezdu nevěř, dokud auto opravdu nevyjíždí.' : 'Vozidla na kruhovém objezdu mají přednost. Počkej, až projedou.', bad: variant === 'fake' ? 'Auto sice blikalo vpravo, ale pokračovalo po objezdu. Na blinkr se nespoléhej.' : 'Po kruhovém objezdu jelo auto. Při vjezdu musíš dát přednost vozidlům na objezdu.' });
     }
     // přechod hned za výjezdem

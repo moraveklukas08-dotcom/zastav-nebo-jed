@@ -145,7 +145,7 @@ function nearMiss(ph) {
   S.pending = null; P.mode = 'nearmiss'; P.crashT = 0; markMistake(ph); if (S.chain) S.pi = nextStation(ph);
   const d = Math.max(1, (ph.crashS - 0.4) - P.s); P.decel = P.v * P.v / (2 * d);
   AU.screech(); P.shake = reduceMotion ? 0.1 : 0.35; ui.flash('warn');
-  if (ph.hazard) { ph.hazard.v = ph.hazard.tv = Math.max(ph.hazard.v, 1.2); }
+  if (ph.hazard) { ph.hazard.v = ph.hazard.tv = Math.max(ph.hazard.v, ph.missV || 1.2); }
   loseLife(); ui.toast('O vlas!', ph.bad, 'bad');
 }
 function violation(ph, title) { if (ph.hazard && !ph.static && !ph.hazard.frozen) { const h = ph.hazard; if (h.s < h.conflictS) h.holdUntil = (ph.crashS || P.s) + 14; } S.pending = null; markMistake(ph); S.replayAt = S.time + 1.6; loseLife(); ui.toast(title, ph.bad, 'bad'); AU.bad(); S.pi = S.chain ? nextStation(ph) : S.phases.length; S.cur = null; P.mode = 'cruise'; }

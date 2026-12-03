@@ -47,7 +47,7 @@ function serve(dir) {
           const pb = playerBox();
           const inCrash = m === 'crash' || m === 'nearmiss' || m === 'replay' || !!S.pending;
           const vis = S.actors.filter(a => a.started && a.obj.visible);
-          if (!inCrash) for (const a of vis) { const p2 = pen(pb, actorBox(a, bx)); if (p2 > maxPen) { maxPen = p2; maxPenInfo = (isVeh(a) ? 'veh' : 'obj') + ' at s=' + Zs.P.s.toFixed(1) + ' t=' + S.time.toFixed(1); } }
+          if (!inCrash) for (const a of vis) { const p2 = pen(pb, actorBox(a, bx)); if (p2 > maxPen) { maxPen = p2; maxPenInfo = (isVeh(a) ? 'veh' : 'obj') + ' at s=' + Zs.P.s.toFixed(1) + ' t=' + S.time.toFixed(1) + ' mode=' + m + ' pi=' + S.pi + ' actor#' + S.actors.indexOf(a) + ' (' + a.obj.position.x.toFixed(1) + ',' + (-a.obj.position.z).toFixed(1) + ') v=' + a.v.toFixed(1); } }
           const vehs = vis.filter(isVeh);
           for (let x = 0; x < vehs.length; x++) for (let y = x + 1; y < vehs.length; y++) { if (vehs[x].frozen || vehs[y].frozen) continue; const p2 = pen(actorBox(vehs[x], bx), actorBox(vehs[y], by)); if (p2 > vv) { vv = p2; vvInfo = 't=' + S.time.toFixed(1) + ' ' + vehs[x].obj.position.x.toFixed(1) + ',' + vehs[x].obj.position.z.toFixed(1) + ' vs ' + vehs[y].obj.position.x.toFixed(1) + ',' + vehs[y].obj.position.z.toFixed(1); } }
           if (m === 'crash' && !crashChecked) { crashChecked = true; const h = S.actors.find(a => a.frozen); let d = 'nohazard', hb_ = null; if (h) { const hb = actorBox(h, bx); hb_ = hb.clone(); const gx = Math.max(0, hb.min.x - pb.max.x, pb.min.x - hb.max.x), gz = Math.max(0, hb.min.z - pb.max.z, pb.min.z - hb.max.z); d = Math.hypot(gx, gz); }
