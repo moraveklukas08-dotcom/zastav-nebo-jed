@@ -10,8 +10,8 @@ const lensG = cached('g:lens', () => new THREE.CircleGeometry(1, 20));
 const capG = cached('g:cap', () => new THREE.CapsuleGeometry(0.5, 1, 4, 10));
 const postG = cached('g:post', () => new THREE.CylinderGeometry(0.035, 0.035, 1, 8));
 const cylG = cached('g:cyl', () => new THREE.CylinderGeometry(1, 1, 1, 16));
-function rbox(w, h, d, r = 0.08, seg = 2) { const k = `g:rb${w}|${h}|${d}|${r}`; return cached(k, () => new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001))); }
-function RB(parent, w, h, d, r, m, x, y, z, cast = true) { const o = new THREE.Mesh(rbox(w, h, d, r), m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; parent.add(o); return o; }
+function rbox(w, h, d, r = 0.08, seg = 2) { const k = `g:rb${w}|${h}|${d}|${r}` + (seg !== 2 ? '|' + seg : ''); return cached(k, () => new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001))); }
+function RB(parent, w, h, d, r, m, x, y, z, cast = true, seg = 2) { const o = new THREE.Mesh(rbox(w, h, d, r, seg), m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; parent.add(o); return o; }
 function B(parent, w, h, d, m, x, y, z, cast = true) { const o = new THREE.Mesh(unitBox, m); o.scale.set(w, h, d); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; parent.add(o); return o; }
 function flatGeo(w, l, tw, tl) { const g = new THREE.PlaneGeometry(w, l); g.rotateX(-Math.PI / 2); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / tw, uv.getY(i) * l / tl); return g; }
 function FL(parent, w, l, m, x, y, z, tw = w, tl = l) { const o = new THREE.Mesh(flatGeo(w, l, tw, tl), m); o.position.set(x, y, z); o.receiveShadow = true; parent.add(o); return o; }

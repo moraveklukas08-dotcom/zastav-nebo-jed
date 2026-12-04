@@ -123,10 +123,10 @@ function orientGeo(g, _vi, dir) {
 }
 function carStations(T) {
   const L2 = T.L / 2, zs = new Set();
-  for (let z = -L2; z <= L2 + 1e-6; z += 0.08) zs.add(+z.toFixed(3));
-  for (const az of T.ax) for (let k = -14; k <= 14; k++) { const z = az + T.ra * k / 14; if (Math.abs(z) < L2 - 0.01) zs.add(+z.toFixed(3)); }
+  for (let z = -L2; z <= L2 + 1e-6; z += 0.13) zs.add(+z.toFixed(3));
+  for (const az of T.ax) for (let k = -8; k <= 8; k++) { const z = az + T.ra * k / 8; if (Math.abs(z) < L2 - 0.01) zs.add(+z.toFixed(3)); }
   for (const z of [T.rz[0], T.rz[1], T.rz[0] + 0.01, T.rz[1] - 0.01]) zs.add(+z.toFixed(3));
-  for (let z = T.rz[0]; z < T.rz[1]; z += 0.05) zs.add(+z.toFixed(3));
+  for (let z = T.rz[0]; z < T.rz[1]; z += 0.1) zs.add(+z.toFixed(3));
   zs.add(-L2); zs.add(L2);
   return [...zs].filter(z => z >= -L2 && z <= L2).sort((a, b) => a - b);
 }
@@ -200,9 +200,9 @@ function carAxleGeo(type) {
   return cached('g:car2axle:' + type, () => {
     const T = carType(type), r = T.r, w = 0.205, h = w / 2;
     const prof = [[r * 0.66, -h], [r * 0.9, -h], [r - 0.02, -h + 0.012], [r, -h + 0.04], [r, h - 0.04], [r - 0.02, h - 0.012], [r * 0.9, h], [r * 0.66, h], [r * 0.66, -h]].map(p => new THREE.Vector2(p[0], p[1]));
-    const tire = new THREE.LatheGeometry(prof, 22).rotateZ(Math.PI / 2);
+    const tire = new THREE.LatheGeometry(prof, 16).rotateZ(Math.PI / 2);
     const tires = mergeGeometries([tire.clone().translate(T.xw, 0, 0), tire.clone().translate(-T.xw, 0, 0)], false); tire.dispose();
-    const disc = new THREE.CircleGeometry(r * 0.665, 22);
+    const disc = new THREE.CircleGeometry(r * 0.665, 16);
     const dR = disc.clone().rotateY(Math.PI / 2).translate(T.xw + h - 0.018, 0, 0), dL = disc.clone().rotateY(-Math.PI / 2).translate(-T.xw - h + 0.018, 0, 0); disc.dispose();
     const rims = mergeGeometries([dR, dL], false); dR.dispose(); dL.dispose();
     return { tires, rims };
@@ -217,19 +217,19 @@ function carLamps(g, T, parked) {
   const pos = [];
   for (const sx of [-1, 1]) {
     const xh = sx * (T.hw(zh) - 0.26), xt = sx * (T.hw(zt) - 0.25);
-    const hl = RB(g, 0.46, 0.1, 0.22, 0.04, M.head, xh, yh, zh, false); hl.rotation.set(-0.1, sx * 0.34, 0);
-    RB(g, 0.5, 0.025, 0.2, 0.01, chrome, xh, yh - 0.062, zh + 0.01, false).rotation.y = sx * 0.34;
-    const tl = RB(g, 0.44, 0.11, 0.2, 0.04, brake, xt, yt, zt, false); tl.rotation.y = -sx * 0.3;
-    RB(g, 0.13, 0.07, 0.16, 0.03, sx < 0 ? indL : indR, sx * (T.hw(zh + 0.1) - 0.07), yh, zh + 0.1, false);
-    RB(g, 0.12, 0.06, 0.12, 0.02, sx < 0 ? indL : indR, sx * (T.hw(zt) - 0.48), yt, zt + 0.05, false);
+    const hl = RB(g, 0.46, 0.1, 0.22, 0.04, M.head, xh, yh, zh, false, 1); hl.rotation.set(-0.1, sx * 0.34, 0);
+    B(g, 0.5, 0.025, 0.2, chrome, xh, yh - 0.062, zh + 0.01, false).rotation.y = sx * 0.34;
+    const tl = RB(g, 0.44, 0.11, 0.2, 0.04, brake, xt, yt, zt, false, 1); tl.rotation.y = -sx * 0.3;
+    B(g, 0.13, 0.07, 0.16, sx < 0 ? indL : indR, sx * (T.hw(zh + 0.1) - 0.07), yh, zh + 0.1, false);
+    B(g, 0.12, 0.06, 0.12, sx < 0 ? indL : indR, sx * (T.hw(zt) - 0.48), yt, zt + 0.05, false);
     B(g, 0.1, 0.035, 0.03, brake, sx * (T.hw(L2) - 0.12), T.bot(L2) + 0.08, L2 + 0.03, false);
     pos.push([xh, yh, zh], [xt, yt, zt]);
   }
   // maska chladiče a spodní sání
   const gw = Math.max(0.45, Math.min(0.78, 2 * (T.hw(-L2 + 0.05) - 0.5)));
-  RB(g, gw, 0.13, 0.14, 0.04, grille, 0, yh - 0.01, -L2 + 0.03, false);
-  RB(g, gw + 0.04, 0.02, 0.14, 0.01, chrome, 0, yh + 0.065, -L2 + 0.035, false);
-  RB(g, Math.min(1.1, T.W * 0.6), 0.1, 0.14, 0.04, grille, 0, T.bot(-L2) + 0.09, -L2 + 0.03, false);
+  RB(g, gw, 0.13, 0.14, 0.04, grille, 0, yh - 0.01, -L2 + 0.03, false, 1);
+  B(g, gw + 0.04, 0.02, 0.14, chrome, 0, yh + 0.065, -L2 + 0.035, false);
+  B(g, Math.min(1.1, T.W * 0.6), 0.1, 0.14, grille, 0, T.bot(-L2) + 0.09, -L2 + 0.03, false);
   if (BUILD && BUILD.night) {
     const wm = cached('spr:w', () => new THREE.SpriteMaterial({ map: glowTex(), color: 0xfff3d0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
     const rm = cached('spr:r', () => new THREE.SpriteMaterial({ map: glowTex(), color: 0xff2a1a, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.7 }));
@@ -258,11 +258,11 @@ function makeCar(color, type, parked) {
   // zrcátka, kliky, anténa, výfuk, lišty na střeše
   const zm = T.rz[0] + 0.26, ym = T.top(zm) + 0.065;
   for (const sx of [-1, 1]) {
-    RB(g, 0.19, 0.115, 0.1, 0.04, paint, sx * (T.hw(zm) + 0.06), ym, zm, false);
+    RB(g, 0.19, 0.115, 0.1, 0.04, paint, sx * (T.hw(zm) + 0.06), ym, zm, false, 1);
     B(g, 0.16, 0.085, 0.01, glass, sx * (T.hw(zm) + 0.07), ym, zm + 0.051, false);
     B(g, 0.16, 0.05, 0.09, plastic, sx * (T.hw(zm) - 0.06), ym - 0.035, zm + 0.02, false);
     const zB = T.ax[0] + (T.ax[1] - T.ax[0]) * 0.47;
-    for (const z of [zB - 0.3, T.ax[1] - T.ra - 0.3]) { const y = T.top(z) - 0.11; RB(g, 0.03, 0.035, 0.15, 0.012, paint, sx * (carSideX(T, z, y) + 0.012), y, z, false); }
+    for (const z of [zB - 0.3, T.ax[1] - T.ra - 0.3]) { const y = T.top(z) - 0.11; B(g, 0.03, 0.035, 0.15, paint, sx * (carSideX(T, z, y) + 0.012), y, z, false); }
     if (T.rails) B(g, 0.04, 0.05, (T.rz[1] - T.rz[0]) * 0.55, plastic, sx * 0.55, T.roofY + 0.035, (T.rz[0] + T.rz[1]) / 2 + 0.25, false);
   }
   B(g, 0.05, 0.05, 0.13, plastic, 0, T.roofY + 0.03, T.rz[1] - 0.55, false);

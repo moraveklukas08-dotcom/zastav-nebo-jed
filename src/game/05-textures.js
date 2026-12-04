@@ -146,18 +146,34 @@ function facadeMat(style, ci) {
   });
 }
 function shopMat(i) {
+  // výloha s osvětleným interiérem: regály se zbožím, pult, odraz oblohy ve skle; interiér trochu svítí
   return cached('m:shop' + i, () => {
-    const S = 256, P = pbr(S, S), g = P.g;
-    const frames = ['#2e4636', '#5b3a26', '#2a2d33', '#7a1f1f'];
+    const S = 256, P = pbr(S, S), g = P.g, [ec, e] = makeCanvas(S, S);
+    e.fillStyle = '#000'; e.fillRect(0, 0, S, S);
+    const frames = ['#2e4636', '#5b3a26', '#2a2d33', '#7a1f1f', '#1f3a5f', '#d8d2c4'];
     P.rect(0, 0, S, S, '#d8d2c4'); P.bump(4000, 50); speckle(g, S, S, 1500, ['rgba(0,0,0,0.06)', 'rgba(255,255,255,0.06)']);
     P.rect(0, 224, S, 32, '#6f6a62', 0.9, 0.8);
-    P.rect(16, 52, 224, 174, frames[i % 4], 0.5, 0.35, 0.2);
-    const gr = g.createLinearGradient(0, 62, 0, 220); gr.addColorStop(0, '#4f6575'); gr.addColorStop(1, '#0e151c');
-    g.fillStyle = gr; g.fillRect(28, 62, 200, 158); P.rect(28, 62, 200, 158, null, 0.1, 0.03, 0);
-    g.fillStyle = 'rgba(255,220,160,0.22)'; g.fillRect(36, 140, 184, 76);
-    for (let k = 0; k < 7; k++) { g.fillStyle = `hsla(${rand(0, 360)},40%,55%,0.35)`; g.fillRect(rand(40, 200), rand(150, 200), rand(8, 20), rand(10, 22)); }
-    P.rect(124, 62, 6, 158, frames[i % 4], 0.5, 0.35, 0.2);
-    return P.material(3);
+    const fr = frames[i % frames.length];
+    P.rect(16, 52, 224, 174, fr, 0.5, 0.35, 0.2);
+    const kind = i % 3, wall = ['#a89a80', '#9aa2a6', '#b09c86'][kind];
+    for (const [ctx, k] of [[g, 0.85], [e, 0.4]]) {
+      ctx.globalAlpha = k; ctx.fillStyle = wall; ctx.fillRect(28, 62, 200, 158);
+      // regály se zbožím
+      for (let r = 0; r < 4; r++) {
+        const y = 78 + r * 30; ctx.fillStyle = '#7a6a58'; ctx.fillRect(30, y + 20, 196, 3);
+        for (let x = 32; x < 222;) { const w = 4 + Math.random() * 9; ctx.fillStyle = `hsl(${(Math.random() * 360) | 0},${20 + Math.random() * 30}%,${28 + Math.random() * 25}%)`; ctx.fillRect(x, y + 20 - (8 + Math.random() * 10), w, 20); x += w + 1 + Math.random() * 3; }
+      }
+      ctx.fillStyle = '#8a7a66'; ctx.fillRect(40, 196, 120, 24); ctx.fillStyle = '#6a5c4c'; ctx.fillRect(40, 196, 120, 4);
+      ctx.globalAlpha = 1;
+    }
+    // odraz oblohy a ulice ve skle
+    const gr = g.createLinearGradient(0, 62, 60, 220); gr.addColorStop(0, 'rgba(170,190,210,0.6)'); gr.addColorStop(0.5, 'rgba(70,85,100,0.45)'); gr.addColorStop(1, 'rgba(15,20,25,0.6)');
+    g.fillStyle = gr; g.fillRect(28, 62, 200, 158); P.rect(28, 62, 200, 158, null, 0.1, 0.06, 0);
+    g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.moveTo(60, 62); g.lineTo(100, 62); g.lineTo(40, 220); g.lineTo(28, 220); g.lineTo(28, 140); g.closePath(); g.fill();
+    // nápis/polep na skle
+    if (i % 2) { g.fillStyle = 'rgba(255,255,255,0.85)'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.fillText(pick(['OTEVŘENO', 'AKCE', 'SLEVA -30 %', 'NOVÉ ZBOŽÍ', 'Po–Pá 8–18']), 128, 92); }
+    P.rect(124, 62, 6, 158, fr, 0.5, 0.35, 0.2);
+    return P.material(3, { emissiveMap: toTex(ec), emissive: 0xffe2b0, emissiveIntensity: 0.22 });
   });
 }
 function roofTileMat(col) {
