@@ -105,9 +105,9 @@ function updateCamera(dt) {
   camera.rotation.set(-0.015 - Math.abs(P.yaw) * 0.03, P.yaw, 0);
   camera.updateMatrixWorld(true); camera.getWorldPosition(CAMW); camera.getWorldQuaternion(CAMQ);
   const d1 = r.at(P.s + 1.5), d2 = r.at(P.s + 7); const turn = Math.atan2(d1.dx * d2.dz - d1.dz * d2.dx, d1.dx * d2.dx + d1.dz * d2.dz);
-  P.steer += (THREE.MathUtils.clamp(-turn * 3.2, -2.4, 2.4) - P.steer) * Math.min(1, dt * 4); CK.wheel.rotation.z = P.steer;
-  CK.speed.rotation.z = (135 - Math.min(200, P.v * 3.6) / 200 * 270) * DEG - Math.PI / 2;
-  CK.rpm.rotation.z = (135 - Math.min(7000, AU.rpm || 850) / 7000 * 270) * DEG - Math.PI / 2;
+  P.steer += (THREE.MathUtils.clamp(-turn * 3.2, -2.4, 2.4) - P.steer) * Math.min(1, dt * 4); CK.wheel.rotation.z = P.steer; updateCockpit();
+  CK.speed.rotation.z = (135 - Math.min(200, P.v * 3.6) / 200 * 270) * DEG;
+  CK.rpm.rotation.z = (135 - Math.min(7000, AU.rpm || 850) / 7000 * 270) * DEG;
   mirrorCam.position.set(p.x, 1.35, p.z); mirrorCam.rotation.set(-0.03, heading + Math.PI, 0);
   if (WX.sunset) { sun.position.copy(CAMW).addScaledVector(SUN_DIR, 140); sun.target.position.set(CAMW.x + dx * 30, 0, CAMW.z + dz * 30); }
   else { sun.position.set(CAMW.x + 55, 50, CAMW.z + 38); sun.target.position.set(CAMW.x + dx * 30, 0, CAMW.z + dz * 30); }
