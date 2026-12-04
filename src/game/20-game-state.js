@@ -13,6 +13,7 @@ function clearScene() {
   scene.remove(S.group);
   S.group.traverse(o => {
     if (o.isInstancedMesh) o.dispose();
+    if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose();
     if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();
     const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
     for (const m of ms) if (!m.userData.shared) { if (m.map && !m.map.userData.shared) m.map.dispose(); m.dispose(); }

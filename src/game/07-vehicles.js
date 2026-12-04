@@ -136,41 +136,6 @@ function makeTractor() {
   const prev = g.userData.tick; g.userData.tick = t => { bm.emissiveIntensity = (t * 3) % 1 < 0.4 ? 6 : 0.2; if (prev) prev(t); };
   return g;
 }
-function makePerson(o = {}) {
-  const k = o.child ? 0.62 : 1, g = new THREE.Group();
-  const sc = o.shirt ?? pick(SHIRTS), shirt = o.vest ? mat('vest', { color: 0xd8ff2a, emissive: 0x9acc00, emissiveIntensity: 0.6, roughness: 0.6 }) : mat('shirt' + sc, { color: sc, roughness: 0.85 });
-  const pc = o.pants ?? pick(PANTS), pants = mat('pants' + pc, { color: pc, roughness: 0.9 });
-  const hc = pick([0x2b1d14, 0x5a3a22, 0xc9a36a, 0x1b1b1b, 0x8a6a4a, 0x9a9a9a]), hair = mat('hair' + hc, { color: hc, roughness: 0.9 });
-  const hip = 0.88 * k;
-  const cap = (parent, m, sx, sy, sz, x, y, z) => { const o2 = new THREE.Mesh(capG, m); o2.scale.set(sx, sy, sz); o2.position.set(x, y, z); o2.castShadow = true; parent.add(o2); return o2; };
-  const legs = [-1, 1].map(sx => { const p = new THREE.Group(); p.position.set(sx * 0.1 * k, hip, 0); cap(p, pants, 0.15 * k, 0.43 * k, 0.16 * k, 0, -0.43 * k, 0); B(p, 0.13 * k, 0.07 * k, 0.24 * k, M.black, 0, -0.86 * k, -0.04 * k); g.add(p); return p; });
-  cap(g, pants, 0.36 * k, 0.12 * k, 0.24 * k, 0, hip + 0.02 * k, 0);
-  cap(g, shirt, 0.42 * k, 0.33 * k, 0.26 * k, 0, hip + 0.33 * k, 0);
-  const arms = [-1, 1].map(sx => { const p = new THREE.Group(); p.position.set(sx * 0.25 * k, hip + 0.56 * k, 0); cap(p, shirt, 0.11 * k, 0.3 * k, 0.11 * k, 0, -0.27 * k, 0); const hnd = new THREE.Mesh(sphereG, M.skin); hnd.scale.setScalar(0.05 * k); hnd.position.y = -0.58 * k; p.add(hnd); g.add(p); return p; });
-  const h = new THREE.Mesh(sphereG, M.skin); h.scale.set(0.105 * k, 0.12 * k, 0.11 * k); h.position.y = hip + 0.78 * k; h.castShadow = true; g.add(h);
-  const hr = new THREE.Mesh(sphereG, hair); hr.scale.set(0.112 * k, 0.085 * k, 0.118 * k); hr.position.set(0, hip + 0.83 * k, 0.012); g.add(hr);
-  g.userData.arms = arms;
-  if (o.umbrella) { const u = new THREE.Group(); const cn = new THREE.Mesh(cached('g:umb', () => new THREE.ConeGeometry(0.55, 0.25, 10)), mat('umb' + o.umbrella, { color: o.umbrella, roughness: 0.6, side: THREE.DoubleSide })); cn.position.y = 2.05; cn.castShadow = true; u.add(cn); B(u, 0.02, 0.6, 0.02, M.dark, 0, 1.75, 0, false); u.position.x = 0.12; g.add(u); }
-  if (o.cap) { const cp = new THREE.Mesh(cylG, mat('cap' + o.cap, { color: o.cap, roughness: 0.6 })); cp.scale.set(0.13, 0.08, 0.14); cp.position.y = hip + 0.9; g.add(cp); B(g, 0.2, 0.02, 0.1, mat('cap' + o.cap, { color: o.cap }), 0, hip + 0.86, -0.12, false); }
-  if (o.gloves) arms.forEach(a => { a.children[1].material = mat('glove', { color: 0xffffff }); a.children[1].scale.setScalar(0.065); });
-  if (o.pose === 'static') { g.userData.anim = null; return g; }
-  let ph = Math.random() * 6;
-  g.userData.anim = (v, dt) => { ph += v * dt * (o.child ? 5.5 : 4.2); const a = Math.sin(ph) * Math.min(0.75, v * 0.4); legs[0].rotation.x = a; legs[1].rotation.x = -a; arms[0].rotation.x = -a * 0.8; arms[1].rotation.x = a * 0.8; };
-  return g;
-}
-function makeCyclist(o = {}) {
-  const g = new THREE.Group();
-  const tor = cached('g:biketire', () => new THREE.TorusGeometry(0.34, 0.035, 8, 24).rotateY(Math.PI / 2));
-  const frame = mat('bikeframe' + (o.dark ? 'd' : ''), { color: o.dark ? 0x1a1a1a : 0x1f7ac4, metalness: 0.5, roughness: 0.4 });
-  const w1 = new THREE.Mesh(tor, M.tire); w1.position.set(0, 0.36, -0.55); const w2 = new THREE.Mesh(tor, M.tire); w2.position.set(0, 0.36, 0.55); g.add(w1, w2);
-  B(g, 0.05, 0.05, 1.05, frame, 0, 0.62, 0, false).rotation.x = 0.1; B(g, 0.05, 0.55, 0.05, frame, 0, 0.6, 0.15, false).rotation.x = -0.3; B(g, 0.05, 0.5, 0.05, frame, 0, 0.62, -0.5, false).rotation.x = 0.2;
-  B(g, 0.5, 0.04, 0.04, M.dark, 0, 0.98, -0.52, false);
-  const rider = makePerson({ shirt: o.dark ? 0x22252a : (o.shirt ?? 0x2e86c1), pants: o.dark ? 0x15171a : undefined });
-  rider.position.set(0, 0.1, 0.12); rider.rotation.x = -0.3; g.add(rider);
-  if (!o.dark) { const rl = mat('bikelamp', { color: 0x440000, emissive: 0xff2010, emissiveIntensity: 2 }); B(g, 0.08, 0.06, 0.03, rl, 0, 0.75, 0.82, false); }
-  let ph = 0; g.userData.anim = (v, dt) => { ph += v * dt * 2.3; w1.rotation.x -= v * dt / 0.34; w2.rotation.x -= v * dt / 0.34; rider.children.forEach((c, i) => { if (i < 2 && c.isGroup) c.rotation.x = -0.9 + Math.sin(ph + i * Math.PI) * 0.5; }); };
-  return g;
-}
 function makeDeer(k = 1) {
   const g = new THREE.Group(); const fur = mat('fur', { color: 0x8a5a33, roughness: 1 }), lt = mat('furlt', { color: 0xe8dcc8, roughness: 1 });
   const body = new THREE.Group(); g.add(body);

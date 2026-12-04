@@ -137,10 +137,11 @@ function scBus(T) {
   const variant = weighted({ blinker: 0.45, boarding: 0.3, runner: 0.25 });
   const Bs = variant === 'runner' ? base - 2.5 : base + 12.5;
   sc.endS = Bs + 70;
-  buildVillage(sc, { len: Bs + 300, name: 'Stará Ves', bay: [Bs - 14, Bs + 10] });
+  buildVillage(sc, { len: Bs + 300, name: 'Stará Ves', bay: [Bs - 14, Bs + 10], life: [] });
   const sh = new THREE.Group(); RB(sh, 1.7, 0.12, 4.6, 0.04, M.dark, 0, 2.55, 0); B(sh, 0.05, 2.4, 4.2, mat('shelterglass', { color: 0x9fb8c8, transparent: true, opacity: 0.35, roughness: 0.1 }), 0.75, 1.3, 0, false); bench(sh, 0.4, 0, Math.PI / 2); sh.position.set(8.2, 0, Z(Bs)); sh.children.at(-1).position.set(0.3, 0.15, 0); G.add(sh);
   addSign(G, 'bus', 7.3, Bs + 7, { size: 0.6 });
-  for (let i = 0; i < 3; i++) { const p = makePerson(); p.position.set(rand(7.2, 8.4), 0.15, Z(Bs + rand(-2, 2))); p.rotation.y = -Math.PI / 2; G.add(p); }
+  // cestující: při nastupování jdou ke dveřím, z autobusu vystupují lidé; u odjíždějícího autobusu čeká jen málokdo
+  stopLife(sc, { s: Bs, x: [7.4, 8.6], spread: 2, rot: Math.PI / 2, wait: variant === 'blinker' ? (chance(0.5) ? 1 : 0) : rand(1, 3) | 0, board: variant === 'boarding' ? 2 + (chance(0.5) ? 1 : 0) : 0, alight: variant === 'blinker' ? 0 : 1 + (chance(0.5) ? 1 : 0), doors: [[6.45, Bs + 4.7], [6.45, Bs - 0.6]] });
   const tT = trig / v;
   const busObj = makeBus();
   const bus = spawn(sc, busObj, [[5.15, Z(Bs)], [5.15, Z(Bs + 2)], [1.75, Z(Bs + 15)], [1.75, Z(Bs + 500)]], { v: 0, tv: 0, acc: 1.8 });
@@ -307,7 +308,7 @@ function scStop(T) {
   const sc = newScene({ id: 'stop', title: 'Značka STOP', place: 'Dolní Bukovany', env: 'Obec · omezený výhled', kmh: 40, fog: 'village' });
   const v = sc.v, trig = 55, stopS = trig + decDist(v, T), X = stopS + 7.2; sc.endS = X + 45;
   const G = sc.group;
-  buildVillage(sc, { len: X + 260, crossS: X, walls: true, name: 'Dolní Bukovany', churchS: X + 120 });
+  buildVillage(sc, { len: X + 260, crossS: X, walls: true, name: 'Dolní Bukovany', churchS: X + 120, life: [] });
   addSign(G, 'stop', 4.4, X - 5.8); line(G, 1.75, X - 5, 3.3, 0.5); addPlated(G, 'stop', 4.5, X - 85, '80 m', { size: 0.7 });
   addSign(G, 'main', -5.6, X + 5.6, { rot: -Math.PI / 2 }); addSign(G, 'main', 5.6, X - 5.7, { rot: Math.PI / 2 });
   const tT = trig / v, zF = Z(X + 1.75), zN = Z(X - 1.75);

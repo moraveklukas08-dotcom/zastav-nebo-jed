@@ -23,7 +23,7 @@ const distTo = a => { const p = S.route.at(P.s), q = a.pos; return Math.hypot(p.
 function townScene(o, city) {
   return newScene({ ...o, place: city ? pick(['Praha – Strašnice', 'Brno – Husovice', 'Plzeň – Doubravka', 'Ostrava – Poruba', 'Olomouc – Hodolany']) : pick(['Bystřice', 'Nové Město', 'Kamenice', 'Lhota', 'Sedlec']), env: (city ? 'Město' : 'Obec') + ' · ' + o.env, fog: city ? 'city' : 'village' });
 }
-function buildTown(sc, city, X, len) { if (city) { buildCity(sc, { len, crossS: X, panel: 0.25 }); cityPeds(sc, X, len); } else buildVillage(sc, { len, crossS: X, name: sc.place, churchS: X + 120 }); }
+function buildTown(sc, city, X, len) { if (city) { buildCity(sc, { len, crossS: X, panel: 0.25 }); cityPeds(sc, X, len); } else buildVillage(sc, { len, crossS: X, name: sc.place, churchS: X + 120, life: [] }); }
 
 /* ---------- 1) lomená hlavní silnice ---------- */
 function scBent(T) {

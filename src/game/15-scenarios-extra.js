@@ -56,7 +56,7 @@ function scRain(T) {
   const G = sc.group;
   buildCity(sc, { len: C + 300, crossS: null, panel: 0.4, noTreeAt: [C] });
   const UMB = [0x2255aa, 0xc0392b, 0x222222, 0x27ae60, 0xf1c40f];
-  for (let i = 0; i < 6; i++) { const side = chance(0.5) ? 1 : -1, x = side * rand(4.3, 5.5), a = rand(10, C - 20), b = a + rand(30, 90); const pp = spawn(sc, makePerson({ umbrella: pick(UMB) }), chance(0.5) ? [[x, Z(a)], [x, Z(b)]] : [[x, Z(b)], [x, Z(a)]], { s0: rand(0, 20), v: rand(1.1, 1.5) }); pp.y = 0.15; }
+  for (let i = 0; i < 6; i++) { const side = chance(0.5) ? 1 : -1, x = side * rand(4.3, 5.5), a = rand(10, C - 20), b = a + rand(30, 90), f = chance(0.5); spawnPed(sc, x, f ? a : b, f ? b : a, { look: { umbrella: pick(UMB) }, s0: rand(0, 20) }); }
   const tT = trig / v;
   const variant = weighted({ runner: 0.45, wait: 0.3, brake: 0.25 });
   const ph = { type: 'moving', triggerS: trig, stopS };
@@ -65,7 +65,7 @@ function scRain(T) {
     const p = spawn(sc, makePerson({ umbrella: 0x2255aa }), pts, { v: 2.9, conflictS: sNearPts(pts, 1.75, Z(C + 0.25)), tA: tT + T + 0.6 });
     Object.assign(ph, { answer: 'stop', hazard: p, kind: 'vulnerable', crashS: C - 2.7, clear: 4.2, ok: 'Chodec v dešti přebíhal mimo přechod. Na mokru máš delší brzdnou dráhu, brzdit včas bylo klíčové.', bad: 'Chodec s deštníkem přebíhal silnici. Na mokré vozovce brzdíš déle, jeď opatrněji.' });
   } else if (variant === 'wait') {
-    const p = makePerson({ umbrella: 0xc0392b, pose: 'static' }); p.position.set(4.1, 0.15, Z(C)); p.rotation.y = -Math.PI / 2; G.add(p);
+    const p = makePerson({ umbrella: 0xc0392b }); p.position.set(4.1, 0.15, Z(C)); p.rotation.y = Math.PI / 2; G.add(p);
     Object.assign(ph, { answer: 'go', ok: 'Chodec stál pod deštníkem a do silnice nevstoupil. Mohl jsi opatrně pokračovat.', bad: 'Chodec stál na chodníku a nepřecházel. Prudké brzdění na mokru je zbytečné riziko.' });
   } else {
     const LS = stopS + 7.8;
@@ -81,7 +81,7 @@ function scSnow(T) {
   const sc = newScene({ id: 'snow', title: 'Sníh a led', place: 'Vrchlabí', env: 'Obec · zasněžená silnice', kmh: 40, fog: 'snow', noWx: true, mu: 0.5 });
   const v = sc.v, trig = 55, stopS = trig + decDist(v, T, 0.5), X = stopS + 7.2; sc.endS = X + 45;
   const G = sc.group;
-  buildVillage(sc, { len: X + 260, crossS: X, name: 'Vrchlabí', churchS: X + 120 });
+  buildVillage(sc, { len: X + 260, crossS: X, name: 'Vrchlabí', churchS: X + 120, life: [] });
   addSign(G, 'main', 4.6, X - 30); addSign(G, 'yield', 7.4, X + 5.2, { rot: Math.PI / 2 }); addSign(G, 'yield', -7.4, X - 5.2, { rot: -Math.PI / 2 });
   const tT = trig / v, zF = Z(X + 1.75);
   const RP = [[150, zF], [-220, zF]];
@@ -150,7 +150,7 @@ function scGarbage(T) {
   const r = new Route(1.75, 0).line(stopS + 0.5).shift(3.5, 10).line(V + 9 - (stopS + 10.5)).shift(-3.5, 10).line(300).done();
   sc.route = r; sc.navS = stopS + 0.5;
   const G = sc.group;
-  buildVillage(sc, { len: V + 300, name: 'Kostelec' });
+  buildVillage(sc, { len: V + 300, name: 'Kostelec', life: [V, V - 12] });
   const tr = makeGarbageTruck(); tr.position.set(1.75, 0, Z(V)); tr.userData.setBlink('hazard'); tr.userData.setBrake(true); G.add(tr);
   const wk = makePerson({ vest: true, pose: 'static' }); wk.position.set(1.2, 0.6, Z(V - 4.7)); wk.rotation.y = Math.PI; G.add(wk);
   const binM = mat('wastebin', { color: 0x2c6b3a, roughness: 0.7 });
@@ -201,14 +201,14 @@ function scTramStop(T) {
     const p1 = [[7.6, Z(TS - 9)], [1.5, Z(TS - 9.4)]];
     const a = spawn(sc, makePerson(), p1, { v: 1.4, conflictS: sNearPts(p1, 3.5, Z(TS - 9.2)), tA: tT + T + 0.8 });
     const p2 = [[1.5, Z(TS - 13)], [7.8, Z(TS - 13.4)]]; spawn(sc, makePerson({ shirt: 0xf1c40f }), p2, { v: 1.3, s0: 0, delay: tT + 0.3 });
-    for (let i = 0; i < 2; i++) { const q = makePerson({ pose: 'static' }); q.position.set(1.6, 0, Z(TS - 16 - i)); q.rotation.y = -Math.PI / 2; sc.group.add(q); }
+    stopLife(sc, { s: TS - 16.5, x: [1.5, 1.9], spread: 0.8, rot: Math.PI / 2, wait: 2, y: 0 });
     Object.assign(ph, { answer: 'stop', hazard: a, kind: 'vulnerable', crashS: TS - 9.2 - 2.7, ok: 'Tramvaj stála v zastávce bez ostrůvku a lidé přecházeli k ní. Musíš zastavit za tramvají.', bad: 'U tramvaje stojící v zastávce bez ostrůvku nesmíš projet kolem, když lidé nastupují a vystupují.' });
     ph.canResume = () => { if (P.stopT > 2.6 && tram.tv === 0) tram.tv = 7; return tram.s > 25; };
   } else if (variant === 'leaving') {
     ph.onStart = () => { tram.tv = 7; };
     Object.assign(ph, { answer: 'go', ok: 'Tramvaj zavřela dveře a odjížděla, nikdo nepřecházel. Mohl jsi pokračovat.', bad: 'Tramvaj už odjížděla a nikdo nevystupoval. Zastavení nebylo nutné.' });
   } else {
-    for (let i = 0; i < 4; i++) { const q = makePerson({ pose: 'static' }); q.position.set(2.0, 0.2, Z(TS - 8 - i * 3)); q.rotation.y = Math.PI / 2; sc.group.add(q); }
+    for (let i = 0; i < 4; i++) stopLife(sc, { s: TS - 8 - i * 3, x: [1.8, 2.2], spread: 0.6, rot: Math.PI / 2 + rand(-0.4, 0.4), wait: 1, y: 0.2 });
     Object.assign(ph, { answer: 'go', ok: 'Zastávka měla ostrůvek, lidé nevstupovali do tvého pruhu. Mohl jsi opatrně projet.', bad: 'Zastávka měla nástupní ostrůvek. Kolem tramvaje jsi mohl opatrně projet.' });
   }
   sc.phases = [ph]; return sc;

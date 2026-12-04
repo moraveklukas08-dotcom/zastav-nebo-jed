@@ -162,14 +162,65 @@ function buildCity(sc, o) {
   for (let s = 20; s < len; s += rand(35, 60)) { const o = new THREE.Mesh(mh, mhm); o.position.set(pick([-1.75, 1.75]) + rand(-0.4, 0.4), 0.012, Z(s)); o.receiveShadow = true; G.add(o); }
   for (let s = 6; s < len; s += 32) { if (XS.some(x => Math.abs(s + 7 - x) < 10)) continue; const side = (Math.round(s / 32) % 2) ? 1 : -1; if (side > 0 && o.lot && s + 7 > o.lot[0] - 3 && s + 7 < o.lot[1] + 3) continue; streetLamp(G, side * 6.0, s + 7, side); if (chance(0.35)) bin(G, side * 6.1, s + 9); }
 }
-function cityPeds(sc, X, len, rightMin = 4.2, rightMax = 5.6) {
+function cityPeds(sc, X, len, rightMin = 4.2, rightMax = 5.6, avoid = []) {
   const XS = Array.isArray(X) ? X : X != null ? [X] : [];
-  const ranges = segs(8, XS.length === 1 ? Math.min(len, XS[0] + 140) : len, XS.map(x => [x - 12, x + 12]));
-  for (let i = 0; i < 7; i++) {
-    const [a, b] = pick(ranges); if (b - a < 15) continue; const side = chance(0.5) ? 1 : -1; const x = side > 0 ? rand(rightMin, rightMax) : -rand(4.2, 5.6); const fwd = chance(0.5);
-    const pts = fwd ? [[x, Z(a)], [x, Z(b)]] : [[x, Z(b)], [x, Z(a)]];
-    const a2 = spawn(sc, makePerson(), pts, { s0: rand(0, (b - a) * 0.8), v: rand(1.1, 1.5) }); a2.y = 0.15;
+  sidewalkLife(sc, { len: XS.length === 1 ? Math.min(len, XS[0] + 140) : len, avoid: XS.concat(avoid), right: [rightMin, rightMax], left: [4.2, 5.6], n: 9, groups: 3, stand: [6.0, 6.3],
+    free: s => { const t = ((s - 12) % 15 + 15) % 15, l = ((s - 13) % 32 + 32) % 32; return t > 3 && t < 12 && l > 2.5 && l < 29.5; } });
+}
+// oživení chodníků: chodci různých druhů v obou směrech (kdo jde po směru aut, drží se blíž silnici),
+// a stojící hloučky (sousedé, maminka s kočárkem, pejskař). U přechodů a křižovatek nikdo, aby nemátl.
+function sidewalkLife(sc, o) {
+  const G = sc.group, ranges = segs(8, o.len, (o.avoid || []).map(x => [x - 15, x + 15])).filter(([a, b]) => b - a > 20);
+  if (!ranges.length) return;
+  for (let i = 0; i < o.n; i++) {
+    const [a, b] = pick(ranges), side = chance(0.5) ? 1 : -1, fwd = chance(0.5), [x0, x1] = side > 0 ? o.right : o.left, xm = (x0 + x1) / 2;
+    const x = side * (fwd === side > 0 ? rand(x0, xm - 0.1) : rand(xm + 0.1, x1));
+    spawnPed(sc, x, fwd ? a : b, fwd ? b : a);
   }
+  for (let i = 0; i < (o.groups || 0); i++) {
+    const [a, b] = pick(ranges); let s = rand(a + 5, b - 5), k = 0; while (o.free && !o.free(s) && k++ < 20) s = rand(a + 5, b - 5); if (o.free && !o.free(s)) continue;
+    const side = chance(0.5) ? 1 : -1, n = pick([1, 2, 2, 3]), x = side * rand(o.stand[0], o.stand[1]);
+    for (let j = 0; j < n; j++) {
+      const p = makePed(pick(['walker', 'walker', 'phone', 'senior', 'stroller', 'dog', 'kid']));
+      const ang = (j / n) * Math.PI * 2 + rand(-0.3, 0.3), r = n > 1 ? 0.5 : 0;
+      p.position.set(x + Math.cos(ang) * r * 0.6, 0.15, Z(s) + Math.sin(ang) * r);
+      p.rotation.y = n > 1 ? Math.atan2(Math.cos(ang), Math.sin(ang)) : side * Math.PI / 2 + rand(-0.6, 0.6);
+      G.add(p);
+    }
+  }
+}
+// zastávka MHD: čekající (stojí, přešlapují, koukají po autobusu), nastupující a vystupující
+// xs = x čekárny, door = [x, s] dveří vozu, rot = natočení čekajících k silnici
+function stopLife(sc, o) {
+  const G = sc.group, kinds = ['walker', 'phone', 'senior', 'stroller', 'kid', 'walker', 'pair'];
+  const wait = [];
+  for (let i = 0; i < o.wait; i++) {
+    const p = makePed(pick(kinds)); p.position.set(rand(o.x[0], o.x[1]), o.y ?? 0.15, Z(o.s + rand(-o.spread, o.spread))); p.rotation.y = o.rot + rand(-0.5, 0.5); G.add(p); wait.push(p);
+  }
+  // nastupování a vystupování začne, až se hráč přiblíží (ať to vidí)
+  const board = [], alight = [];
+  for (let i = 0; i < (o.board || 0); i++) {
+    const p0 = [rand(o.x[0], o.x[1]), Z(o.s + rand(-o.spread, o.spread))], d = o.doors[i % o.doors.length];
+    const pts = [p0, [d[0] + 0.5, Z(d[1] - 0.6 + i * 0.5)], [d[0] - 0.3, Z(d[1])]];
+    const a = spawn(sc, makePed(pick(['walker', 'phone', 'senior', 'kid'])), pts, { v: 0, tv: 0, acc: 2 }); a.vv = rand(1.0, 1.3);
+    a.y = o.y ?? 0.15; a.onUpdate = x => { if (x.s >= x.total - 0.05) { x.obj.visible = false; x.frozen = true; } };
+    board.push(a);
+  }
+  for (let i = 0; i < (o.alight || 0); i++) {
+    const d = o.doors[(i + 1) % o.doors.length], away = chance(0.5) ? 1 : -1;
+    const pts = [[d[0] - 0.2, Z(d[1])], [d[0] + 1.2, Z(d[1] + 0.3)], [o.x[1] + 0.3, Z(d[1] + away * 6)], [o.x[1] + 0.3, Z(d[1] + away * 60)]];
+    const a = spawn(sc, makePed(pick(['walker', 'phone', 'senior', 'stroller', 'kid'])), pts, { v: rand(1.0, 1.35), delay: HIDDEN }); a.y = o.y ?? 0.15;
+    alight.push(a);
+  }
+  if (board.length || alight.length) {
+    let go = false;
+    tickerObj(sc, () => {
+      if (go || P.s < o.s - (o.startD ?? 55)) return; go = true;
+      alight.forEach((a, i) => sc.after(i * rand(0.9, 1.6), () => a.activate(null)));
+      board.forEach((a, i) => sc.after(0.8 + i * rand(1.0, 1.8), () => { a.tv = a.vv; }));
+    });
+  }
+  return wait;
 }
 function house(G, x, s, rot) {
   const g = new THREE.Group(); const w = rand(8, 10), d = rand(7, 9), h = 3.1;
@@ -217,6 +268,9 @@ function buildVillage(sc, o) {
   church.position.set(-32, 0, Z(Math.min(len - 40, (o.churchS ?? len * 0.7)))); G.add(church);
   for (let s = 20; s < len; s += 40) { if (XS.some(x => Math.abs(s - x) < 12)) continue; streetLamp(G, -5.0, s, -1); }
   if (o.name) addSign(G, 'town', 4.5, 10, { arg: o.name, size: 0.7, h: 1.6 });
+  // chodci v obci (o.life = místa, kde nikdo chodit nemá)
+  if (o.life) sidewalkLife(sc, { len: Math.min(len, 420), avoid: XS.concat(o.life, bays.map(b => (b[0] + b[1]) / 2)), right: [3.85, 4.95], left: [3.85, 4.95], n: 5, groups: 2, stand: [4.85, 5.1],
+    free: s => { const l = ((s - 20) % 40 + 40) % 40; return l > 2.5 && l < 37.5; } });
 }
 function fields(G, len) {
   const kinds = ['rape', 'wheat', 'plow', 'meadow', 'wheat', 'rape'];

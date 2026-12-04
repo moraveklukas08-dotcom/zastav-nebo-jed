@@ -85,7 +85,7 @@ function scStopWhere(T) {
     spotMarker(G, st);
     const ph = { type: 'moving', triggerS: st - D, stopS: st, labels, label: k === 'ok' ? 'Volné místo' : 'Hledání místa' };
     if (k === 'zebra') { const Zs = st + 7.25; zebra(G, 0, Zs, false, 7, 4); addSign(G, 'crosswalk', 4.4, Zs - 2.6); addSign(G, 'crosswalk', -4.4, Zs + 2.6, { rot: Math.PI }); }
-    else if (k === 'bus') { const Bs = st + 8.5; addSign(G, 'bus', 4.9, Bs, { size: 0.6 }); for (let i = 0; i < 2; i++) { const p = makePerson(); p.position.set(5.4 + i * 0.6, 0.15, Z(Bs + 1 + i)); p.rotation.y = -Math.PI / 2; G.add(p); } bench(G, 6.0, Bs + 3, -Math.PI / 2); }
+    else if (k === 'bus') { const Bs = st + 8.5; addSign(G, 'bus', 4.9, Bs, { size: 0.6 }); stopLife(sc, { s: Bs + 1.5, x: [5.3, 6.0], spread: 1.2, rot: Math.PI / 2, wait: 2 }); bench(G, 6.0, Bs + 3, -Math.PI / 2); }
     else if (k === 'nostop') { addSign(G, 'noStop', 4.6, st - 6.5, { size: 0.7 }); parked(st - 14); }
     if (k === 'ok') {
       parked(st - 7.5); parked(st + 7.5);

@@ -167,7 +167,8 @@ function stBus(sc, T, trig) {
     const G = sc.group;
     const sh = new THREE.Group(); RB(sh, 1.7, 0.12, 4.6, 0.04, M.dark, 0, 2.55, 0); B(sh, 0.05, 2.4, 4.2, mat('shelterglass', { color: 0x9fb8c8, transparent: true, opacity: 0.35, roughness: 0.1 }), 0.75, 1.3, 0, false); bench(sh, 0.4, 0, Math.PI / 2); sh.position.set(8.2, 0, Z(Bs)); sh.children.at(-1).position.set(0.3, 0.15, 0); G.add(sh);
     addSign(G, 'bus', 7.3, Bs + 7, { size: 0.6 });
-    for (let i = 0; i < 3; i++) { const p = makePerson(); p.position.set(rand(7.2, 8.4), 0.15, Z(Bs + rand(-2, 2))); p.rotation.y = -Math.PI / 2; G.add(p); }
+    // cestující: při nastupování jdou ke dveřím, z autobusu vystupují lidé; u odjíždějícího autobusu čeká jen málokdo
+    stopLife(sc, { s: Bs, x: [7.4, 8.6], spread: 2, rot: Math.PI / 2, wait: variant === 'blinker' ? (chance(0.5) ? 1 : 0) : rand(1, 3) | 0, board: variant === 'boarding' ? 2 + (chance(0.5) ? 1 : 0) : 0, alight: variant === 'blinker' ? 0 : 1 + (chance(0.5) ? 1 : 0), doors: [[6.45, Bs + 4.7], [6.45, Bs - 0.6]] });
     const busObj = makeBus();
     const bus = spawn(sc, busObj, [[5.15, Z(Bs)], [5.15, Z(Bs + 2)], [1.75, Z(Bs + 15)], [1.75, Z(Bs + 900)]], { v: 0, tv: 0, acc: 1.8, maxV: 16 });
     const ph = { type: 'moving', triggerS: trig };
@@ -200,7 +201,7 @@ function chainScene(sc, T, kind, slots) {
   if (kind === 'city') { buildCity(sc, { len, crosses, panel: 0.25, noTreeAt: st.filter(r => r.zebra != null).map(r => r.zebra) }); cityPeds(sc, crosses, len); }
   else {
     const rd = st.find(r => r.round != null);
-    buildVillage(sc, { len: rd ? rd.round - 34 : len, crosses, bays: st.filter(r => r.bay).map(r => r.bay), wallsAt: st.filter(r => r.walls).map(r => r.cross), name: sc.townName, churchS: st[0].end + 40 });
+    buildVillage(sc, { len: rd ? rd.round - 34 : len, crosses, bays: st.filter(r => r.bay).map(r => r.bay), wallsAt: st.filter(r => r.walls).map(r => r.cross), name: sc.townName, churchS: st[0].end + 40, life: st.filter(r => r.zebra != null).map(r => r.zebra).concat(st.map(r => r.trig + 40)) });
     if (rd) buildRoundabout(sc, rd.round, { from: rd.round - 34 });
   }
   if (sc.zone) { addSign(sc.group, 'zone30', 4.5, 12, { size: 0.9, h: 1.5 }); }
@@ -250,7 +251,7 @@ function scNarrow(T) {
   const r = new Route(1.75, 0).line(N - 12);
   if (ours) r.shift(3.5, 12).line(L).shift(-3.5, 12).line(500); else r.line(500 + 24 + L);
   sc.route = r.done(); sc.endS = N + L + 50;
-  buildVillage(sc, { len: N + 320, name: sc.place, churchS: N + 140 });
+  buildVillage(sc, { len: N + 320, name: sc.place, churchS: N + 140, life: [N, N + 16] });
   const G = sc.group;
   if (ours) { island(G, 1.85, N, N + L, 0); taper(G, 1, N - 20, N, 1); addSign(G, 'p7', 4.4, N - 28, { size: 0.95 }); addSign(G, 'p8', -4.4, N + L + 28, { rot: Math.PI, size: 0.95 }); }
   else { island(G, -1.85, N, N + L, Math.PI); taper(G, -1, N + L, N + L + 20, -1); addSign(G, 'p8', 4.4, N - 28, { size: 0.95 }); addSign(G, 'p7', -4.4, N + L + 28, { rot: Math.PI, size: 0.95 }); }

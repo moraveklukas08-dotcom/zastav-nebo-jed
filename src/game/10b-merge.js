@@ -9,7 +9,7 @@ function mergeStatic(sc) {
   const skip = new Set(sc.actors.map(a => a.obj)); for (const t of sc.tickers) if (t.isObject3D) skip.add(t);
   const buckets = new Map(), victims = [], multi = [];
   const visit = (o, blocked) => {
-    blocked = blocked || skip.has(o) || (o.userData && o.userData.dynamic) || !o.visible;
+    blocked = blocked || skip.has(o) || (o.userData && o.userData.dynamic) || !o.visible || o.isSkinnedMesh || o.isBone;
     if (!blocked && o.isMesh && !o.isInstancedMesh && Array.isArray(o.material) && o.geometry && o.geometry.index && o.geometry.groups.length) {
       const g = o.geometry, wp = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), idx = g.index.array;
       for (const gr of g.groups) {
@@ -61,7 +61,7 @@ function mergeStatic(sc) {
 // Podskupiny (kola, lampy s vlastním materiálem) zůstávají samostatně.
 function mergeLocal(g) {
   const by = new Map();
-  for (const c of g.children) if (c.isMesh && !Array.isArray(c.material) && !c.material.transparent && c.material.userData.shared) { const k = c.material.uuid + '|' + Object.keys(c.geometry.attributes).sort().join(',') + '|' + (c.geometry.index ? 1 : 0); (by.get(k) || by.set(k, []).get(k)).push(c); }
+  for (const c of g.children) if (c.isMesh && !c.isSkinnedMesh && !Array.isArray(c.material) && !c.material.transparent && c.material.userData.shared) { const k = c.material.uuid + '|' + Object.keys(c.geometry.attributes).sort().join(',') + '|' + (c.geometry.index ? 1 : 0); (by.get(k) || by.set(k, []).get(k)).push(c); }
   for (const list of by.values()) {
     if (list.length < 2) continue;
     const geos = list.map(c => { c.updateMatrix(); const q = c.geometry.clone(); q.applyMatrix4(c.matrix); return q; });

@@ -6,8 +6,10 @@ function makeMoto() {
   RB(g, 0.32, 0.36, 1.1, 0.1, red, 0, 0.72, 0); RB(g, 0.38, 0.24, 0.55, 0.08, red, 0, 0.98, -0.18); RB(g, 0.3, 0.12, 0.6, 0.05, M.black, 0, 0.98, 0.35);
   B(g, 0.62, 0.04, 0.04, M.dark, 0, 1.1, -0.5, false); B(g, 0.17, 0.13, 0.06, M.head, 0, 0.93, -0.8, false);
   B(g, 0.12, 0.08, 0.04, mat('moto-tail', { color: 0x440000, emissive: 0xff2010, emissiveIntensity: 2 }), 0, 0.95, 0.68, false);
-  const rider = makePerson({ shirt: 0x161616, pants: 0x222222, pose: 'static' }); rider.position.set(0, 0.22, 0.2); rider.rotation.x = -0.32; rider.userData.arms.forEach(a => { a.rotation.x = -1.05; }); g.add(rider);
-  const helm = new THREE.Mesh(sphereG, paintMat(0xf2f2f2)); helm.scale.setScalar(0.16); helm.position.set(0, 1.68, 0); rider.add(helm);
+  // jezdec sedí: kyčel nad sedlem, nohy na stupačkách, ruce na řídítkách
+  const rider = makePerson({ shirt: 0x161616, pants: 0x222222, pose: 'ride', coat: false, backpack: false, bag: false, legs: 'pants', hat: null });
+  seatRider(rider, { hip: [1.1, 0.32], foot: [0.42, 0.05], grip: [1.12, -0.48], lean: 0.32 }); g.add(rider);
+  const helm = new THREE.Mesh(sphereG, paintMat(0xf2f2f2)); helm.scale.set(0.15, 0.15, 0.16); helm.position.set(0, 0.15, 0.0); helm.castShadow = true; rider.userData.bones.head.add(helm);
   g.userData.anim = (v, dt) => { w1.rotation.x -= v * dt / 0.38; w2.rotation.x -= v * dt / 0.38; };
   g.userData.setBrake = () => {};
   return g;
