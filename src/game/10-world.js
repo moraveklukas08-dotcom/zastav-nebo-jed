@@ -166,7 +166,7 @@ function buildCity(sc, o) {
 }
 function cityPeds(sc, X, len, rightMin = 4.2, rightMax = 5.6, avoid = []) {
   const XS = Array.isArray(X) ? X : X != null ? [X] : [];
-  sidewalkLife(sc, { len: XS.length === 1 ? Math.min(len, XS[0] + 140) : len, avoid: XS.concat(avoid), right: [rightMin, rightMax], left: [4.2, 5.6], n: 9, groups: 3, stand: [6.0, 6.3],
+  sidewalkLife(sc, { len: XS.length === 1 ? Math.min(len, XS[0] + 140) : len, avoid: XS.concat(avoid), right: [rightMin, rightMax], left: [4.2, 5.6], n: 13, groups: 4, stand: [6.0, 6.3],
     free: s => { const t = ((s - 12) % 15 + 15) % 15, l = ((s - 13) % 32 + 32) % 32; return t > 3 && t < 12 && l > 2.5 && l < 29.5; } });
 }
 // oživení chodníků: chodci různých druhů v obou směrech (kdo jde po směru aut, drží se blíž silnici),
@@ -287,7 +287,7 @@ function buildVillage(sc, o) {
   for (let s = 20; s < len; s += 40) { if (XS.some(x => Math.abs(s - x) < 12)) continue; streetLamp(G, -5.0, s, -1); }
   if (o.name) addSign(G, 'town', 4.5, 10, { arg: o.name, size: 0.7, h: 1.6 });
   // chodci v obci (o.life = místa, kde nikdo chodit nemá)
-  if (o.life) sidewalkLife(sc, { len: Math.min(len, 420), avoid: XS.concat(o.life, bays.map(b => (b[0] + b[1]) / 2)), right: [3.85, 4.95], left: [3.85, 4.95], n: 5, groups: 2, stand: [4.85, 5.1],
+  if (o.life) sidewalkLife(sc, { len: Math.min(len, 420), avoid: XS.concat(o.life, bays.map(b => (b[0] + b[1]) / 2)), right: [3.85, 4.95], left: [3.85, 4.95], n: 7, groups: 2, stand: [4.85, 5.1],
     free: s => { const l = ((s - 20) % 40 + 40) % 40; return l > 2.5 && l < 37.5; } });
 }
 function fields(G, len) {

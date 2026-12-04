@@ -21,7 +21,7 @@ function scReverse(T) {
   if (variant === 'ped') {
     const p = spawn(sc, makePerson({ shirt: 0x8e44ad }), [[5.4, Z(2.2)], [-30, Z(2.2)]], { v: 0, tv: 0, conflictS: 5.4, maxV: 2.5 }); p.y = 0.01;
     ph.onStart = () => startWalk(p, T + 1.2, 0.9, 1.6);
-    Object.assign(ph, { answer: 'stop', kind: 'vulnerable', hazard: p, crashS: 6.6, fallbackS: 9, clear: 2.2, ok: 'Za autem šel chodec. Při couvání nesmíš nikoho ohrozit, počkat bylo správně.', bad: 'Za autem procházel chodec. Couvat smíš, jen když jsi si jistý, že nikoho neohrozíš.' });
+    Object.assign(ph, { answer: 'stop', kind: 'vulnerable', hazard: p, crashS: 6.6, missD: 1, fallbackS: 9, clear: 2.2, ok: 'Za autem šel chodec. Při couvání nesmíš nikoho ohrozit, počkat bylo správně.', bad: 'Za autem procházel chodec. Couvat smíš, jen když jsi si jistý, že nikoho neohrozíš.' });
     ph.crashCheck = () => distTo(p) < 1.6;
   } else if (variant === 'car') {
     const c = spawn(sc, makeCar(pick(CAR_COLORS)), [[-9.5, Z(4.4)], [60, Z(4.4)]], { v: 0, tv: 0, conflictS: 9.5, maxV: 8 });
@@ -30,7 +30,7 @@ function scReverse(T) {
     ph.crashCheck = () => distTo(c) < 2.6;
   } else if (variant === 'child') {
     const k = spawn(sc, makePerson({ child: true, shirt: 0xf1c40f }), [[0.45, Z(2.0)], [0.46, Z(2.02)], [-1.5, Z(2.6)], [-9, Z(2.4)]], { v: 0, tv: 0, s0: 0.01 }); k.y = 0.01;
-    Object.assign(ph, { answer: 'stop', kind: 'vulnerable', hazard: k, crashS: 1.6, fallbackS: 9, ok: 'Za autem stálo malé dítě. Z místa řidiče ho nevidíš, proto se před couváním vždy podívej (kamera, zrcátka, otočit se).', bad: 'Těsně za autem stálo malé dítě. Z místa řidiče není vidět, před couváním se vždy přesvědč, že je za autem volno.' });
+    Object.assign(ph, { answer: 'stop', kind: 'vulnerable', hazard: k, crashS: 1.6, missD: 1, fallbackS: 9, ok: 'Za autem stálo malé dítě. Z místa řidiče ho nevidíš, proto se před couváním vždy podívej (kamera, zrcátka, otočit se).', bad: 'Těsně za autem stálo malé dítě. Z místa řidiče není vidět, před couváním se vždy přesvědč, že je za autem volno.' });
     ph.crashCheck = () => distTo(k) < 1.6;
     ph.canResume = () => k.pos.x < -2.2;
     sc.update = () => { if (P.mode === 'stopped' && P.stopT > 1.2 && k.v === 0 && k.s < 1) { k.v = k.tv = 1.3; } };

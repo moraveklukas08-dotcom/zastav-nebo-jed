@@ -1,7 +1,8 @@
 # Roadmap – Zastav, nebo jeď!
 
-Stav: **v0.6** – 45 situací (z toho 4 souvislé jízdy), 5 režimů, počasí, zrcátko,
-zpětná kamera, záznam chyby, statistiky, fotografické textury silnice a chodníku.
+Stav: **v0.7** – 45 situací (z toho 4 souvislé jízdy), 5 režimů, počasí, zrcátko,
+zpětná kamera, záznam chyby, statistiky, fotografické textury silnice a chodníku,
+**Grafika 2.0** (nová auta, živí lidé, oživené ulice, nová palubní deska).
 
 ## Kolo 1 – dotažení hry (probíhá)
 
@@ -17,12 +18,20 @@ provozu a rychlé rozhodování na křižovatkách** (ne na reflexy typu srnka).
   - [x] testovací háček `window.__zastav` jen ve vývoji nebo s `?test`
   - [ ] další audit chyb podle hraní
 - [x] Fáze 2 (1. část): interiér – sloupky, strop a clony, dveře s klikou a opěrkou, boční skla, boční zrcátka s obrazem, ruce na volantu, páčka blinkru, displej s navigací, řadicí páka
-- [ ] Fáze 2 (2. část): jemnější tvary palubní desky a dveří (modely CC0), ruce s prsty, odlesk čelního skla
+- [x] Fáze 2 (2. část): tvarovaná palubní deska s kapličkou budíků, průduchy a lištami; budíky s chromovými rámečky, červeným polem a digitální rychlostí (opravený směr ručiček); kožený volant se znakem; ruce s prsty na pozici 10 a 2, předloktí sledují volant; vyklenutá kapota
+  - [ ] odlesk palubní desky v čelním skle, detailnější dveře
 - [ ] Fáze 3: grafika z CC0 modelů (auta, chodci, stromy, budovy, textury), post-processing
   - [x] fotografické textury CC0 z Poly Haven: asfalt (barva, reliéf, drsnost), zámková dlažba, tráva (`src/assets/tex/README.md`)
   - [x] auta: zaoblený půdorys, zúžená okna a střecha, lemy blatníků, spáry dveří, kliky, prahy
   - [x] výkon: zaparkovaná auta sdílí materiály světel (parkoviště 393 → 60 vykreslení), stíny na střední kvalitě jen každý 2. snímek, lehké statické objekty se spojují do jednoho kusu na materiál (město ~950 → ~550 vykreslení na snímek), méně variant fasád
-  - [ ] chodci a stromy z CC0 modelů, post-processing (jemné rozostření dálky, barevné ladění)
+  - [x] **Grafika 2.0 – auta**: nový generátor karoserie (sedan, kombi, hatchback, SUV, malé auto, dodávka/sanitka), policie s pruhy a majákem, motorkář sedí na motorce; ~7 tis. trojúhelníků a 14 vykreslení na auto
+  - [x] **Grafika 2.0 – lidé**: kostrové postavy s přirozenou chůzí (krok podle rychlosti, houpání pánve, pohyb rukou), děti, senioři s holí, maminky s kočárky, pejskaři se psy, běžci, lidé s telefonem a deštníkem, oblečení podle počasí; cestující na zastávkách přešlapují, rozhlíží se, nastupují a vystupují; cyklista šlape
+  - [x] **Grafika 2.0 – ulice**: markýzy, kavárenské zahrádky se sedícími lidmi, stojany na kola, reklamní sloupy, květináče, výlohy s regály, lodžie paneláků, parapety a římsy, vchody se stříškou
+  - [x] **Grafika 2.0 – vesnice a venkov**: patrové domy, dveře, satelity, zahrady (houpačky, trampolína, prádlo, psí bouda, dřevo, záhony, tuje), vjezdy s autem; balíky sena, posedy, boží muka s lipami, vzdálená vesnice s kostelem
+  - [x] **Grafika 2.0 – dálnice**: most s náspy, protihlukové stěny, směrové sloupky, SOS hláska, kamiony v protisměru
+  - [x] **Grafika 2.0 – MHD a stroje**: autobus s LED cedulí, ušatými zrcátky a otevíracími dveřmi, tramvaj se dvěma články a pantografem, traktor s řidičem
+  - [x] výkon: množství lidí a dekorací podle kvality (nízká = 40 %), lehčí les, slučování světel aut
+  - [ ] post-processing (jemné rozostření dálky, barevné ladění), atlas textur fasád (ještě méně vykreslení ve městě)
 - [ ] Fáze 4: situace 2.0 – každá situace 4–6 vývojů, značky a **dodatkové tabulky**, nové křižovatkové situace, odkazy na paragrafy
   - [x] **souvislá jízda**: 3 úseky za sebou v jedné trase (obec, město, zóna 30) – STOP, hlavní silnice, pravidlo pravé ruky, Dej přednost, semafor (i sanitka), přechod, autobus vyjíždějící ze zastávky; úseky se losují, po chybě se ukáže záznam a jede se dál
   - [x] zúžení vozovky – značky P7 / P8 (přednost protijedoucích / před protijedoucími)

@@ -11,7 +11,7 @@ function playerLogic(dt) {
       if (S.pending) {
         const pp = S.pending;
         const hit = pp.crashCheck ? pp.crashCheck() : pp.kind === 'vulnerable' ? P.s >= pp.crashS - 7 : P.s >= pp.crashS;
-        if (hit) { if (pp.kind === 'vulnerable') { if (pp.crashCheck) pp.crashS = P.s + 6.4; nearMiss(pp); } else crash(pp); }
+        if (hit) { if (pp.kind === 'vulnerable') { if (pp.crashCheck) pp.crashS = P.s + (pp.missD || 6.4); nearMiss(pp); } else crash(pp); }
         else if (pp.fallbackS && P.s > pp.fallbackS) violation(pp, 'Riskantní jízda');
         else if (!pp.crashCheck && P.s > pp.crashS + 15) violation(pp, 'Přestupek!');
       }

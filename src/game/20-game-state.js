@@ -119,7 +119,10 @@ function speedTarget(s, v) { const r = S.route; let t = P.cruise; const look = v
 function predictT(sT) { let s = P.s, v = P.v, t = 0; const dt = 0.05; while (s < sT && t < 25) { const tg = speedTarget(s, v); v = v < tg ? Math.min(tg, v + ACC * dt) : Math.max(tg, v - BRK * dt); s += Math.max(v, 0.3) * dt; t += dt; } return t; }
 function retime(ph) {
   const a = ph.hazard; if (!a || ph.static) return true;
-  return a.meet(predictT(ph.crashS - (ph.kind === 'vulnerable' ? 4 : 0)));
+  if (a.meet(predictT(ph.crashS - (ph.kind === 'vulnerable' ? 4 : 0)))) return true;
+  // chodec/dítě už stojí v jízdní dráze: nedá se načasovat, ale hrozí „o vlas“ (nesmí zůstat stát, aby jím auto neprojelo)
+  const rem = a.conflictS - a.s;
+  return ph.kind === 'vulnerable' && rem <= 0.3 && rem > -2.5;
 }
 function beginBrake(ph, target) {
   P.mode = 'brake'; P.target = target;
@@ -150,7 +153,7 @@ function nearMiss(ph) {
   if (ph.hazard) { ph.hazard.v = ph.hazard.tv = Math.max(ph.hazard.v, ph.missV || 1.2); }
   loseLife(); ui.toast('O vlas!', ph.bad, 'bad');
 }
-function violation(ph, title) { if (ph.hazard && !ph.static && !ph.hazard.frozen) { const h = ph.hazard; if (h.s < h.conflictS) h.holdUntil = (ph.crashS || P.s) + 14; } S.pending = null; markMistake(ph); S.replayAt = S.time + 1.6; loseLife(); ui.toast(title, ph.bad, 'bad'); AU.bad(); S.pi = S.chain ? nextStation(ph) : S.phases.length; S.cur = null; P.mode = 'cruise'; }
+function violation(ph, title) { if (ph.hazard && !ph.static && !ph.hazard.frozen) { const h = ph.hazard; if (h.conflictS - h.s > 0.3) h.holdUntil = (ph.crashS || P.s) + 14; } S.pending = null; markMistake(ph); S.replayAt = S.time + 1.6; loseLife(); ui.toast(title, ph.bad, 'bad'); AU.bad(); S.pi = S.chain ? nextStation(ph) : S.phases.length; S.cur = null; P.mode = 'cruise'; }
 // v souvislé jízdě chyba ukončí jen aktuální úsek, jízda pokračuje dalším
 function nextStation(ph) { const i = S.phases.findIndex(q => q.st > ph.st); return i < 0 ? S.phases.length : i; }
 function nextScenario() { const recent = G.list.slice(-5); let f, n = 0; do { f = pick(SCENARIOS); n++; } while (recent.includes(f) && n < 50); return f; }
