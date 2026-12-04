@@ -92,7 +92,7 @@ function trees(G, list, type) {
   const trunk = new THREE.InstancedMesh(cached('g:trunk', () => new THREE.CylinderGeometry(0.12, 0.22, 1, 7).translate(0, 0.5, 0)), mat('bark', { color: 0x5d4a3a, roughness: 1 }), n);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color(), e = new THREE.Euler();
   if (type === 'pine') {
-    const crown = new THREE.InstancedMesh(cached('g:cone', () => new THREE.ConeGeometry(1, 1, 10, 3).translate(0, 0.5, 0)), mat('pinecrown', { map: pineTex(), roughness: 0.95 }), n * 4);
+    const crown = new THREE.InstancedMesh(cached('g:cone', () => new THREE.ConeGeometry(1, 1, 9, 1).translate(0, 0.5, 0)), mat('pinecrown', { map: pineTex(), roughness: 0.95 }), n * 4);
     list.forEach(([x, s, k], i) => {
       const z = Z(s); p.set(x, 0, z); sc.set(k, 2.4 * k, k); m4.compose(p, q, sc); trunk.setMatrixAt(i, m4);
       const base = rand(0.29, 0.36);
@@ -306,6 +306,7 @@ function buildRural(sc, o) {
   if (o.forest) {
     for (let s = -40; s < len + 200; s += 2.6) for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) {
       const x = sx * (7.5 + Math.pow(Math.random(), 1.4) * 70);
+      if (Math.abs(x) > 25 && Math.random() > 0.35 + 0.65 * Q.detail) continue;
       if (o.clearing && sx < 0 && s > o.clearing[0] && s < o.clearing[1] && x < -10) continue;
       tl.push([x, s + rand(-1, 1), rand(0.75, 1.25)]);
     }
@@ -317,7 +318,55 @@ function buildRural(sc, o) {
     trees(G, tl, 'leaf'); verge(G, -20, Math.min(len, 700), 4.9, 10.5, 0.8);
     powerLine(G, -13, -40, len + 200);
     for (let i = 0; i < 5; i++) house(G, pick([-1, 1]) * rand(150, 300), rand(100, len + 200), rand(0, 3));
+    countryside(G, len, o);
   }
+}
+// venkovské drobnosti: balíky sena, posedy, boží muka s lipami, vzdálená vesnice s kostelem
+function countryside(G, len, o = {}) {
+  const straw = mat('straw', { color: 0xcdb36a, roughness: 1 }), wrap = mat('balewrap', { color: 0xecefe9, roughness: 0.45 });
+  const bg = cached('g:bale', () => new THREE.CylinderGeometry(0.75, 0.75, 1.25, 14).rotateZ(Math.PI / 2));
+  const bales = [[], []];
+  const nb = Math.round(5 * (0.4 + 0.6 * Q.detail));
+  for (let i = 0; i < nb; i++) {
+    const sx = pick([-1, 1]), x0 = sx * rand(24, 90), s0 = rand(40, len + 150), k = chance(0.4) ? 1 : 0;
+    if (o.rail != null && Math.abs(s0 - o.rail) < 25) continue;
+    for (let j = 0, n = (rand(2, 6) | 0); j < n; j++) bales[k].push([x0 + rand(-9, 9), s0 + rand(-12, 12), rand(0, 3)]);
+  }
+  bales.forEach((l, k) => { if (!l.length) return; const im = new THREE.InstancedMesh(bg, k ? wrap : straw, l.length); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1); l.forEach(([x, s, r], i) => { e.set(0, r, 0); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, 0.72, Z(s)), q, one); im.setMatrixAt(i, m4); }); im.castShadow = true; im.receiveShadow = true; G.add(im); });
+  const wood = mat('posedwood', { color: 0x6b5236, roughness: 1 });
+  for (let i = 0; i < 2; i++) {
+    const sx = pick([-1, 1]), x = sx * rand(30, 70), ps = rand(80, len + 100), z = Z(ps), h = 4.2;
+    if (o.rail != null && Math.abs(ps - o.rail) < 12) continue;
+    const t = new THREE.Group(); t.position.set(x, 0, z); t.rotation.y = rand(0, 6); G.add(t);
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const l = B(t, 0.14, h + 0.4, 0.14, wood, a * 0.75, h / 2, b * 0.75); l.rotation.z = -a * 0.06; l.rotation.x = b * 0.06; }
+    B(t, 1.7, 0.12, 1.7, wood, 0, h, 0); B(t, 1.6, 1.1, 1.6, wood, 0, h + 0.6, 0); B(t, 1.3, 0.35, 0.05, M.black, 0, h + 0.85, -0.81, false); B(t, 1.9, 0.08, 1.9, mat('roofdark', { color: 0x3b3a38, roughness: 0.9 }), 0, h + 1.2, 0);
+    for (let y = 0.4; y < h; y += 0.45) B(t, 0.5, 0.05, 0.06, wood, 0, y, 1.05 + y * 0.12, false);
+    B(t, 0.07, h + 0.3, 0.07, wood, -0.25, h / 2, 1.05 + h * 0.06, false).rotation.x = -0.12; B(t, 0.07, h + 0.3, 0.07, wood, 0.25, h / 2, 1.05 + h * 0.06, false).rotation.x = -0.12;
+  }
+  if (!o.noCross) {
+    // jen na začátku úseku – lípy nesmí zakrýt chodce či cyklisty dál u silnice
+    const sx = pick([-1, 1]), s = rand(12, 42), x = sx * 8.6, stone = mat('crossstone', { color: 0xbab5aa, roughness: 0.9 });
+    const c = new THREE.Group(); c.position.set(x, 0, Z(s)); c.rotation.y = sx * Math.PI / 2; G.add(c);
+    B(c, 0.9, 0.5, 0.9, stone, 0, 0.25, 0); B(c, 0.5, 1.2, 0.5, stone, 0, 1.1, 0);
+    B(c, 0.09, 1.3, 0.09, M.dark, 0, 2.35, 0); B(c, 0.6, 0.08, 0.09, M.dark, 0, 2.65, 0); B(c, 0.16, 0.18, 0.02, M.yellowM, 0, 2.6, 0.06, false);
+    trees(G, [[x, s - 2.6, 1.15], [x, s + 2.6, 1.1]], 'leaf');
+  }
+  // vzdálená vesnice s kostelem
+  let vs = rand(300, len + 400); const vx = pick([-1, 1]) * rand(190, 260);
+  if (o.rail != null && Math.abs(vs - o.rail) < 70) vs = o.rail + 120;
+  for (let i = 0; i < 6; i++) house(G, vx + rand(-35, 35), vs + rand(-40, 40), rand(0, 3));
+  churchFar(G, vx, vs);
+}
+function churchFar(G, x, s) {
+  const w = mat('churchwall', { color: 0xefe9dc, roughness: 0.9 }), r = mat('churchroof', { color: 0x8a3b2a, roughness: 0.8 }), sp = mat('spire', { color: 0x3a4a44, roughness: 0.6, metalness: 0.3 });
+  const c = new THREE.Group(); c.position.set(x, 0, Z(s)); G.add(c);
+  B(c, 9, 7, 16, w, 0, 3.5, 2);
+  const roof = new THREE.Mesh(cached('g:prismroof', () => { const sh = new THREE.Shape(); sh.moveTo(-0.5, 0); sh.lineTo(0.5, 0); sh.lineTo(0, 0.5); sh.closePath(); return new THREE.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5); }), r);
+  roof.scale.set(10, 9, 16.5); roof.position.set(0, 7, 2); roof.castShadow = true; c.add(roof);
+  B(c, 4.2, 18, 4.2, w, 0, 9, -7.5);
+  const sg = new THREE.Mesh(cached('g:spire', () => new THREE.ConeGeometry(1, 1, 8).translate(0, 0.5, 0)), sp); sg.scale.set(2.9, 7, 2.9); sg.position.set(0, 18, -7.5); c.add(sg);
+  const bulb = new THREE.Mesh(sphereG, sp); bulb.scale.setScalar(1.3); bulb.position.set(0, 19.2, -7.5); c.add(bulb);
+  B(c, 0.12, 1.4, 0.12, M.yellowM, 0, 25.6, -7.5, false); B(c, 0.7, 0.12, 0.12, M.yellowM, 0, 25.9, -7.5, false);
 }
 function addRail(sc, R) {
   const G = sc.group;
@@ -360,6 +409,44 @@ function buildHighway(sc, o) {
     B(G, 0.4, 7.2, 0.4, M.steel, -4.5, 3.6, Z(gS)); B(G, 0.4, 7.2, 0.4, M.steel, 7.1, 3.6, Z(gS)); B(G, 11.8, 0.45, 0.45, M.steel, 1.3, 7.0, Z(gS));
     addSign(G, 'hwy', 1.6, gS, { arg: o.gantryText || 'Brno|98;Jihlava|12', size: 2.6, h: 4.6, noPost: true });
   }
-  for (const [x, lv] of [[-7.25, 30], [-10.75, 36]]) { let s0 = rand(150, 300); for (let i = 0; i < 5; i++) { spawn(sc, makeCar(pick(CAR_COLORS)), [[x, Z(2400)], [x, Z(-6000)]], { s0, v: lv }); s0 += rand(90, 260); } }
+  highwayExtras(G, len, o);
+  for (const [x, lv] of [[-7.25, 34], [-10.75, 24]]) { let s0 = rand(150, 300); for (let i = 0; i < 5; i++) { const lorry = x < -9 && i % 2 === 0; spawn(sc, lorry ? makeLorry() : makeCar(pick(CAR_COLORS)), [[x, Z(2400)], [x, Z(-6000)]], { s0, v: lv }); s0 += rand(110, 260); } }
+}
+// most přes dálnici, protihlukové stěny, směrové sloupky, SOS hláska
+function highwayExtras(G, len, o) {
+  const ramp = o.ramp, gS = o.gantryS;
+  let sb = gS != null ? (gS > 300 ? gS - 150 : gS + 170) : 260;
+  if (ramp && sb > ramp[0] - 40 && sb < ramp[1] + 20) sb = ramp[1] + 90;
+  const conc = mat('bridgeconc', { color: 0xb8b6ae, roughness: 0.9 });
+  if (sb < len - 40) {
+    const z = Z(sb);
+    B(G, 82, 1.1, 10, conc, -4, 6.4, z); B(G, 82, 0.25, 9.6, mat('bridgeasph', { color: 0x4a4b4d, roughness: 0.95 }), -4, 7.05, z, false);
+    for (const dz of [-4.9, 4.9]) { B(G, 82, 0.75, 0.3, conc, -4, 7.3, z + dz); B(G, 82, 0.08, 0.08, M.steel, -4, 7.85, z + dz, false); }
+    B(G, 1.0, 5.9, 7.5, conc, -4.5, 2.95, z); B(G, 1.3, 5.9, 10, conc, 13.2, 2.95, z); B(G, 1.3, 5.9, 10, conc, -19.2, 2.95, z);
+    const emb = mat('embank', { color: 0x6c8448, roughness: 1 });
+    for (const sx of [1, -1]) {
+      const x0 = sx > 0 ? 13.8 : -19.8, sh = new THREE.Shape(); sh.moveTo(0, -0.2); sh.lineTo(0, 7.0); sh.lineTo(30, -0.2); sh.closePath();
+      const eg = new THREE.ExtrudeGeometry(sh, { depth: 12, bevelEnabled: false }); eg.translate(0, 0, -6); if (sx < 0) eg.scale(-1, 1, 1);
+      const e = new THREE.Mesh(eg, emb); e.position.set(x0, 0, z); e.receiveShadow = true; G.add(e);
+    }
+  }
+  // protihlukové stěny
+  const nm = cached('m:noisewall', () => { const [c, g] = makeCanvas(256, 128); g.fillStyle = '#7b8a73'; g.fillRect(0, 0, 256, 128); for (let x = 0; x < 256; x += 8) { g.fillStyle = x % 16 ? '#6f7e68' : '#86957d'; g.fillRect(x, 0, 6, 104); } g.fillStyle = '#a7a59d'; g.fillRect(0, 104, 256, 24); g.fillStyle = '#4b5648'; g.fillRect(126, 0, 4, 104); const t = toTex(c); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, side: THREE.DoubleSide }); });
+  const gaps = ramp ? [[ramp[0] - 180, ramp[1] + 30]] : [];
+  if (sb < len) gaps.push([sb - 12, sb + 12]);
+  const posts = [];
+  for (const [x, a0, a1] of [[12.0, sb + 40, sb + 360], [-17.3, sb - 300, sb - 30]]) for (const [a, b] of segs(Math.max(-40, a0), Math.min(len + 100, a1), gaps)) {
+    const L = b - a, pg = new THREE.PlaneGeometry(L, 3.4); const uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * L / 4); pg.rotateY(Math.PI / 2);
+    const w = new THREE.Mesh(pg, nm); w.position.set(x, 1.7, Z((a + b) / 2)); w.receiveShadow = true; w.castShadow = true; G.add(w);
+    for (let s = a; s <= b; s += 4) posts.push([x, 1.75, Z(s)]);
+  }
+  instBoxes(G, posts, 0.16, 3.5, 0.16, M.steel);
+  // směrové sloupky za svodidly
+  const sp = [], sbd = [], rf = [];
+  for (const [a, b] of segs(-40, len, ramp ? [[ramp[0] - 180, ramp[1] + 20]] : [])) for (let s = Math.ceil(a / 50) * 50; s < b; s += 50) { sp.push([7.3, 0.5, Z(s)]); sbd.push([7.3, 0.86, Z(s)]); rf.push([7.3, 0.86, Z(s) + 0.065]); }
+  instBoxes(G, sp, 0.12, 1.0, 0.12, mat('postwhite', { color: 0xf0f0ea })); instBoxes(G, sbd, 0.125, 0.16, 0.125, M.black); instBoxes(G, rf, 0.06, 0.1, 0.01, M.reflector);
+  // SOS hláska
+  const ss = ramp ? ramp[1] + 160 : 140;
+  if (ss < len) { const t = new THREE.Group(); t.position.set(7.8, 0, Z(ss)); G.add(t); B(t, 0.12, 1.0, 0.12, M.steel, 0, 0.5, 0); RB(t, 0.5, 0.75, 0.35, 0.05, mat('sosorange', { color: 0xe86a10, roughness: 0.5 }), 0, 1.35, 0); B(t, 0.3, 0.2, 0.02, M.white, -0.26, 1.5, 0, false).rotation.y = Math.PI / 2; }
 }
 

@@ -48,6 +48,38 @@ function makeGarbageTruck() {
   beacon(g, -0.6, 2.75, -3.4); beacon(g, 0.6, 2.75, -3.4);
   return g;
 }
+// kamion s návěsem (jen do protisměru na dálnici a okresky)
+function lorrySideMat(txt) {
+  return cached('m:lorry' + txt, () => {
+    const [c, g] = makeCanvas(1024, 256); g.fillStyle = '#eceeef'; g.fillRect(0, 0, 1024, 256);
+    for (let x = 0; x < 1024; x += 32) { g.fillStyle = 'rgba(0,0,0,0.05)'; g.fillRect(x, 0, 2, 256); }
+    const col = pick(['#1f5fa8', '#c0392b', '#2e8b57', '#e0a400']); g.fillStyle = col; g.fillRect(0, 196, 1024, 26); g.beginPath(); g.moveTo(560, 196); g.lineTo(1024, 60); g.lineTo(1024, 196); g.fill();
+    g.fillStyle = col; g.font = '700 92px ' + FONT; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, 60, 110);
+    return new THREE.MeshStandardMaterial({ map: toTex(c, false), roughness: 0.55 });
+  });
+}
+function makeLorry() {
+  const g = new THREE.Group(); const cab = paintMat(pick([0xf2f2f0, 0x1f4f9c, 0xb3261e, 0x2b2d30, 0xd9d9d9]));
+  // kabina
+  RB(g, 2.5, 2.75, 2.3, 0.18, cab, 0, 2.05, -6.65);
+  RB(g, 2.3, 1.05, 0.08, 0.06, M.glass, 0, 2.55, -7.8);
+  RB(g, 2.4, 0.55, 2.0, 0.2, cab, 0, 3.6, -6.5);
+  B(g, 1.6, 0.7, 0.05, M.black, 0, 1.45, -7.81, false); for (let k = 0; k < 5; k++) B(g, 1.5, 0.03, 0.03, M.dark, 0, 1.18 + k * 0.13, -7.84, false);
+  B(g, 2.52, 0.35, 0.2, M.black, 0, 0.75, -7.76);
+  for (const sx of [-1, 1]) { B(g, 0.02, 0.8, 0.9, M.glass, sx * 1.26, 2.6, -6.9, false); rodTo(g, [sx * 1.2, 2.9, -7.4], [sx * 1.5, 2.9, -7.55], 0.05, M.black); RB(g, 0.1, 0.55, 0.22, 0.03, M.black, sx * 1.52, 2.62, -7.55, false); }
+  // podvozek a návěs
+  B(g, 1.0, 0.35, 15.6, M.dark, 0, 0.75, 0.4);
+  const side = lorrySideMat(pick(['TRANSPORT', 'LOGISTIKA', 'SPEDICE', 'NÁKLADNÍ']));
+  B(g, 2.55, 2.85, 13.4, side, 0, 2.5, 1.5);
+  RB(g, 2.56, 0.1, 13.4, 0.04, mat('lorryroof', { color: 0xdfe2e4, roughness: 0.6 }), 0, 3.95, 1.5, false);
+  B(g, 2.5, 2.7, 0.06, mat('lorryback', { color: 0xd8dadc, roughness: 0.6 }), 0, 2.5, 8.22, false);
+  for (const sx of [-0.62, 0.62]) B(g, 0.04, 2.6, 0.03, M.dark, sx, 2.5, 8.26, false);
+  B(g, 2.4, 0.12, 0.1, M.steel, 0, 0.62, 8.15);
+  wheelSet(g, 2.5, [-6.3, -2.7, -1.4, 5.0, 6.3, 7.6], 0.5, 0.34);
+  lampSet(g, 2.5, 16, 0.85, 0.9, -7.86, 8.27);
+  mergeLocal(g);
+  return g;
+}
 function makePlow() {
   const g = new THREE.Group(); const or = paintMat(0xf08a12);
   RB(g, 2.5, 2.2, 2.4, 0.15, or, 0, 1.6, -2.4); RB(g, 2.36, 0.9, 1.0, 0.1, M.glass, 0, 2.1, -3.25);
