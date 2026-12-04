@@ -10,12 +10,14 @@ function lampSet(g, W, L, yF, yR, zF, zR, parked) {
   const brake = parked ? mat(parked === 'brake' ? 'brakeOn' : 'brakeOff', { color: 0x4a0000, emissive: 0xff1a10, emissiveIntensity: parked === 'brake' ? 3.6 : 0.6 }) : new THREE.MeshStandardMaterial({ color: 0x4a0000, emissive: 0xff1a10, emissiveIntensity: 0.6 });
   const indL = parked ? mat('indOff', { color: 0x553300, emissive: 0xff9a00, emissiveIntensity: 0 }) : new THREE.MeshStandardMaterial({ color: 0x553300, emissive: 0xff9a00, emissiveIntensity: 0 });
   const indR = parked ? indL : indL.clone();
+  const bm = [], im = { [-1]: [], [1]: [] };
   for (const sx of [-1, 1]) {
     RB(g, 0.38, 0.13, 0.08, 0.03, M.head, sx * (W / 2 - 0.32), yF, zF, false);
-    RB(g, 0.36, 0.14, 0.08, 0.03, brake, sx * (W / 2 - 0.3), yR, zR, false);
-    B(g, 0.1, 0.1, 0.06, sx < 0 ? indL : indR, sx * (W / 2 - 0.05), yF, zF + 0.02, false);
-    B(g, 0.1, 0.1, 0.06, sx < 0 ? indL : indR, sx * (W / 2 - 0.05), yR + 0.14, zR - 0.02, false);
+    bm.push(RB(g, 0.36, 0.14, 0.08, 0.03, brake, sx * (W / 2 - 0.3), yR, zR, false));
+    im[sx].push(B(g, 0.1, 0.1, 0.06, sx < 0 ? indL : indR, sx * (W / 2 - 0.05), yF, zF + 0.02, false));
+    im[sx].push(B(g, 0.1, 0.1, 0.06, sx < 0 ? indL : indR, sx * (W / 2 - 0.05), yR + 0.14, zR - 0.02, false));
   }
+  if (!parked) { mergeMeshes(g, bm); mergeMeshes(g, im[-1]); mergeMeshes(g, im[1]); }
   if (BUILD && BUILD.night) {
     const wm = cached('spr:w', () => new THREE.SpriteMaterial({ map: glowTex(), color: 0xfff3d0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
     const rm = cached('spr:r', () => new THREE.SpriteMaterial({ map: glowTex(), color: 0xff2a1a, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.7 }));

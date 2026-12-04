@@ -25,6 +25,7 @@ function install(sc) {
   if (!sc.route) sc.route = straightRoute();
   S.T = G.T + (G.mode === 'free' ? 0.5 : 0); S.rec = []; P.s = 0; P.v = P.cruise = sc.v; P.lastV = P.v; P.acc = 0; P.mode = 'cruise'; P.shake = 0; P.stopT = 0; P.steer = 0;
   if (sc.startStanding) { P.v = 0; P.mode = 'waitStand'; S.wait = 0.8; }
+  if (CK.scr) CK.scr.last = ''; updateScreen();
   cockpit.visible = !sc.rearCam; if (replayCar) replayCar.visible = false; ui.replay(false); ui.decide(false); ui.rearCam(!!sc.rearCam); resize();
   applyEnv(sc.fog);
   renderer.shadowMap.needsUpdate = true;

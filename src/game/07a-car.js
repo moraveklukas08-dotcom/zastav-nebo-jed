@@ -213,18 +213,20 @@ function carLamps(g, T, parked) {
   const indL = parked ? mat('indOff', { color: 0x553300, emissive: 0xff9a00, emissiveIntensity: 0 }) : new THREE.MeshStandardMaterial({ color: 0x553300, emissive: 0xff9a00, emissiveIntensity: 0 });
   const indR = parked ? indL : indL.clone();
   const zh = -L2 + 0.17, yh = T.top(zh) + T.lampY, zt = L2 - 0.13, yt = T.top(zt) + T.lampY - 0.01;
-  const grille = mat('grille', { color: 0x0d0e10, metalness: 0.5, roughness: 0.35 }), chrome = mat('chrome', { color: 0xdfe3e8, metalness: 1, roughness: 0.18 });
-  const pos = [];
+  const grille = CAR_TRIM(), chrome = mat('chrome', { color: 0xdfe3e8, metalness: 1, roughness: 0.18 });
+  const pos = [], bm = [], im = { [-1]: [], [1]: [] };
   for (const sx of [-1, 1]) {
     const xh = sx * (T.hw(zh) - 0.26), xt = sx * (T.hw(zt) - 0.25);
     const hl = RB(g, 0.46, 0.1, 0.22, 0.04, M.head, xh, yh, zh, false, 1); hl.rotation.set(-0.1, sx * 0.34, 0);
     B(g, 0.5, 0.025, 0.2, chrome, xh, yh - 0.062, zh + 0.01, false).rotation.y = sx * 0.34;
-    const tl = RB(g, 0.44, 0.11, 0.2, 0.04, brake, xt, yt, zt, false, 1); tl.rotation.y = -sx * 0.3;
-    B(g, 0.13, 0.07, 0.16, sx < 0 ? indL : indR, sx * (T.hw(zh + 0.1) - 0.07), yh, zh + 0.1, false);
-    B(g, 0.12, 0.06, 0.12, sx < 0 ? indL : indR, sx * (T.hw(zt) - 0.48), yt, zt + 0.05, false);
-    B(g, 0.1, 0.035, 0.03, brake, sx * (T.hw(L2) - 0.12), T.bot(L2) + 0.08, L2 + 0.03, false);
+    const tl = RB(g, 0.44, 0.11, 0.2, 0.04, brake, xt, yt, zt, false, 1); tl.rotation.y = -sx * 0.3; bm.push(tl);
+    im[sx].push(B(g, 0.13, 0.07, 0.16, sx < 0 ? indL : indR, sx * (T.hw(zh + 0.1) - 0.07), yh, zh + 0.1, false));
+    im[sx].push(B(g, 0.12, 0.06, 0.12, sx < 0 ? indL : indR, sx * (T.hw(zt) - 0.48), yt, zt + 0.05, false));
+    bm.push(B(g, 0.1, 0.035, 0.03, brake, sx * (T.hw(L2) - 0.12), T.bot(L2) + 0.08, L2 + 0.03, false));
     pos.push([xh, yh, zh], [xt, yt, zt]);
   }
+  // světla s vlastním (blikajícím) materiálem sloučit aspoň mezi sebou
+  if (!parked) { mergeMeshes(g, bm); mergeMeshes(g, im[-1]); mergeMeshes(g, im[1]); }
   // maska chladiče a spodní sání
   const gw = Math.max(0.45, Math.min(0.78, 2 * (T.hw(-L2 + 0.05) - 0.5)));
   RB(g, gw, 0.13, 0.14, 0.04, grille, 0, yh - 0.01, -L2 + 0.03, false, 1);
@@ -245,12 +247,28 @@ function carLamps(g, T, parked) {
 }
 const CAR_GLASS = () => cached('m:carglass', () => new THREE.MeshPhysicalMaterial({ color: 0x18222c, metalness: 0.1, roughness: 0.05, envMapIntensity: 1.6, clearcoat: 1, clearcoatRoughness: 0.05 }));
 const CAR_PLASTIC = () => mat('carplastic', { color: 0x1c1e21, roughness: 0.65 });
+// karoserie rozdělená podle materiálů (lak / plast / sklo), aby se dala sloučit s drobnými díly stejného materiálu
+function geoAddUV(g) { if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; }
+function geoPart(geo, mi) {
+  const idx = geo.index.array, map = new Map(), ni = [], keys = Object.keys(geo.attributes), out = {};
+  for (const k of keys) out[k] = [];
+  for (const gr of geo.groups) if (gr.materialIndex === mi) for (let i = gr.start; i < gr.start + gr.count; i++) {
+    const v = idx[i]; let n = map.get(v);
+    if (n === undefined) { n = map.size; map.set(v, n); for (const k of keys) { const a = geo.attributes[k]; for (let c = 0; c < a.itemSize; c++) out[k].push(a.array[v * a.itemSize + c]); } }
+    ni.push(n);
+  }
+  const g = new THREE.BufferGeometry(); for (const k of keys) g.setAttribute(k, new THREE.Float32BufferAttribute(out[k], geo.attributes[k].itemSize)); g.setIndex(ni); return geoAddUV(g);
+}
+function carParts(type) {
+  return cached('g:car2parts:' + type, () => { const { body, cab } = carBodyGeo(type); const parts = [0, 1, 2].map(mi => mergeGeometries([geoPart(body, mi), geoPart(cab, mi)])); parts.forEach(p => { p.userData.shared = true; }); return { parts }; });
+}
+const CAR_TRIM = () => mat('cartrim', { color: 0x0b0c0d, metalness: 0.3, roughness: 0.38 });
 function makeCar(color, type, parked) {
   type = type || pick(['sedan', 'sedan', 'wagon', 'wagon', 'hatch', 'hatch', 'suv', 'small']);
-  const { body, cab, T } = carBodyGeo(type), g = new THREE.Group(), paint = paintMat(color), glass = CAR_GLASS(), plastic = CAR_PLASTIC();
-  const bm = new THREE.Mesh(body, [paint, plastic, glass]); bm.castShadow = bm.receiveShadow = true; g.add(bm);
-  const cm = new THREE.Mesh(cab, [paint, plastic, glass]); cm.castShadow = true; cm.receiveShadow = true; g.add(cm);
-  const trim = new THREE.Mesh(carTrimGeo(type), mat('cartrim', { color: 0x0b0c0d, roughness: 0.4 })); g.add(trim);
+  const { T } = carBodyGeo(type), g = new THREE.Group(), paint = paintMat(color), glass = CAR_GLASS(), plastic = CAR_PLASTIC();
+  carParts(type).parts.forEach((pg, i) => { const m = new THREE.Mesh(pg, [paint, plastic, glass][i]); m.castShadow = i !== 2; m.receiveShadow = true; g.add(m); });
+  const tg = carTrimGeo(type); geoAddUV(tg);
+  const trim = new THREE.Mesh(tg, CAR_TRIM()); g.add(trim);
   // kola po nápravách (obě kola nápravy se točí spolu)
   const ax = carAxleGeo(type), rimM = cached('m:rim2', () => new THREE.MeshStandardMaterial({ map: rimTex(), metalness: 0.55, roughness: 0.38 })), axles = [];
   for (const az of T.ax) { const a = new THREE.Group(); a.position.set(0, T.r, az); const t = new THREE.Mesh(ax.tires, M.tire); t.castShadow = true; a.add(t, new THREE.Mesh(ax.rims, rimM)); g.add(a); axles.push(a); }
@@ -266,7 +284,7 @@ function makeCar(color, type, parked) {
     if (T.rails) B(g, 0.04, 0.05, (T.rz[1] - T.rz[0]) * 0.55, plastic, sx * 0.55, T.roofY + 0.035, (T.rz[0] + T.rz[1]) / 2 + 0.25, false);
   }
   B(g, 0.05, 0.05, 0.13, plastic, 0, T.roofY + 0.03, T.rz[1] - 0.55, false);
-  const ex = new THREE.Mesh(cylG, M.dark); ex.scale.set(0.035, 0.14, 0.035); ex.rotation.x = Math.PI / 2; ex.position.set(0.48, T.bot(T.L / 2) - 0.02, T.L / 2 - 0.04); g.add(ex);
+  const ex = new THREE.Mesh(cylG, CAR_TRIM()); ex.scale.set(0.035, 0.14, 0.035); ex.rotation.x = Math.PI / 2; ex.position.set(0.48, T.bot(T.L / 2) - 0.02, T.L / 2 - 0.04); g.add(ex);
   carLamps(g, T, parked);
   const pm = plateMat((Math.random() * 10) | 0);
   for (const [z, ry, y] of [[-T.L / 2 - 0.04, Math.PI, T.bot(-T.L / 2) + 0.17], [T.L / 2 + 0.042, 0, T.top(T.L / 2 - 0.05) - 0.17]]) { const pl = new THREE.Mesh(vPlane, pm); pl.scale.set(0.52, 0.115, 1); pl.position.set(0, y, z); pl.rotation.y = ry; g.add(pl); }

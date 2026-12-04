@@ -16,7 +16,7 @@ function mergeStatic(sc) {
         const mtl = o.material[gr.materialIndex]; if (!mtl || mtl.transparent) continue;
         const sub = g.clone(); sub.clearGroups(); sub.setIndex(Array.from(idx.subarray(gr.start, gr.start + gr.count)));
         const attrs = Object.keys(sub.attributes).sort().join(',');
-        const key = mtl.uuid + '|' + attrs + '|1|' + (o.castShadow ? 1 : 0) + '|' + o.renderOrder;
+        const key = mtl.uuid + '|' + attrs + '|' + (Q.shadows && o.castShadow ? 1 : 0) + '|' + o.renderOrder;
         let bk = buckets.get(key); if (!bk) buckets.set(key, bk = { mat: mtl, cast: o.castShadow, ro: o.renderOrder, list: [] });
         bk.list.push({ geometry: sub, matrixWorld: o.matrixWorld, owner: o, temp: true, cell: Math.floor(-wp.z / MERGE_Z) + '|' + Math.floor(wp.x / MERGE_X) });
       }
@@ -24,7 +24,7 @@ function mergeStatic(sc) {
     }
     if (!blocked && o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.geometry && o.geometry.attributes.position && !o.material.transparent) {
       const g = o.geometry, attrs = Object.keys(g.attributes).sort().join(','), wp = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
-      const key = o.material.uuid + '|' + attrs + '|' + (g.index ? 1 : 0) + '|' + (o.castShadow ? 1 : 0) + '|' + o.renderOrder;
+      const key = o.material.uuid + '|' + attrs + '|' + (Q.shadows && o.castShadow ? 1 : 0) + '|' + o.renderOrder;
       let b = buckets.get(key); if (!b) buckets.set(key, b = { mat: o.material, cast: o.castShadow, ro: o.renderOrder, list: [] });
       o.userData.cell = Math.floor(-wp.z / MERGE_Z) + '|' + Math.floor(wp.x / MERGE_X); b.list.push(o);
     }
@@ -42,12 +42,13 @@ function mergeStatic(sc) {
   let merged = 0;
   for (const b of buckets.values()) {
     if (b.list.length < 2 && !b.list.some(o => o.temp)) continue;
-    const geos = b.list.map(o => { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); for (const k of Object.keys(g.morphAttributes || {})) delete g.morphAttributes[k]; return g; });
+    const mixed = b.list.some(o => !o.geometry.index);
+    const geos = b.list.map(o => { let g = o.geometry.clone(); if (mixed && g.index) { const n = g.toNonIndexed(); g.dispose(); g = n; } g.applyMatrix4(o.matrixWorld); for (const k of Object.keys(g.morphAttributes || {})) delete g.morphAttributes[k]; return g; });
     let mg = null; try { mg = mergeGeometries(geos, false); } catch (e) { mg = null; }
     geos.forEach(g => g.dispose());
     if (!mg) continue;
     mg.computeBoundingSphere();
-    const m = new THREE.Mesh(mg, b.mat); m.castShadow = b.cast; m.receiveShadow = true; m.renderOrder = b.ro; m.matrixAutoUpdate = false; G.add(m);
+    const m = new THREE.Mesh(mg, b.mat); m.castShadow = b.list.some(o => o.castShadow); m.receiveShadow = true; m.renderOrder = b.ro; m.matrixAutoUpdate = false; G.add(m);
     for (const o of b.list) if (!o.temp) victims.push(o);
     merged += b.list.length;
   }
@@ -59,15 +60,19 @@ function mergeStatic(sc) {
 
 // Spojí přímé potomky skupiny (např. auta) se stejným materiálem do jednoho meshe.
 // Podskupiny (kola, lampy s vlastním materiálem) zůstávají samostatně.
+// sloučí sourozenecké meshe se stejným materiálem do jednoho (indexované i neindexované dohromady)
+function mergeMeshes(g, list) {
+  if (list.length < 2) return list[0];
+  const mixed = list.some(c => !c.geometry.index);
+  const geos = list.map(c => { c.updateMatrix(); let q = c.geometry.clone(); if (mixed && q.index) { const n = q.toNonIndexed(); q.dispose(); q = n; } q.applyMatrix4(c.matrix); return q; });
+  let mg = null; try { mg = mergeGeometries(geos, false); } catch (e) {} geos.forEach(q => q.dispose()); if (!mg) return null;
+  const m = new THREE.Mesh(mg, list[0].material); m.castShadow = list.some(c => c.castShadow); m.receiveShadow = true; g.add(m);
+  for (const c of list) { g.remove(c); if (!c.geometry.userData.shared) c.geometry.dispose(); }
+  return m;
+}
 function mergeLocal(g) {
   const by = new Map();
-  for (const c of g.children) if (c.isMesh && !c.isSkinnedMesh && !Array.isArray(c.material) && !c.material.transparent && c.material.userData.shared) { const k = c.material.uuid + '|' + Object.keys(c.geometry.attributes).sort().join(',') + '|' + (c.geometry.index ? 1 : 0); (by.get(k) || by.set(k, []).get(k)).push(c); }
-  for (const list of by.values()) {
-    if (list.length < 2) continue;
-    const geos = list.map(c => { c.updateMatrix(); const q = c.geometry.clone(); q.applyMatrix4(c.matrix); return q; });
-    let mg = null; try { mg = mergeGeometries(geos, false); } catch (e) {} geos.forEach(q => q.dispose()); if (!mg) continue;
-    const m = new THREE.Mesh(mg, list[0].material); m.castShadow = list.some(c => c.castShadow); m.receiveShadow = true; g.add(m);
-    for (const c of list) { g.remove(c); if (!c.geometry.userData.shared) c.geometry.dispose(); }
-  }
+  for (const c of g.children) if (c.isMesh && !c.isSkinnedMesh && !Array.isArray(c.material) && !c.material.transparent && c.material.userData.shared) { const k = c.material.uuid + '|' + Object.keys(c.geometry.attributes).sort().join(','); (by.get(k) || by.set(k, []).get(k)).push(c); }
+  for (const list of by.values()) mergeMeshes(g, list);
   return g;
 }
