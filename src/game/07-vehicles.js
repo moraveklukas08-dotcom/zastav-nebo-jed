@@ -5,24 +5,6 @@ function extrudeProfile(pts, depth, bevel) {
   const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 1 });
   g.translate(0, 0, -depth / 2); g.rotateY(-Math.PI / 2); g.computeVertexNormals(); return g;
 }
-const CAR_TYPES = {
-  sedan: { L: 4.5, wb: [-1.42, 1.38], body: [[-2.25, 0.3], [-2.3, 0.6], [-2.12, 0.84], [-0.95, 0.98], [1.75, 0.98], [2.22, 0.9], [2.3, 0.62], [2.25, 0.3]], glass: [[-0.95, 0.96], [-0.3, 1.37], [0.95, 1.37], [1.7, 0.96]], roof: [[-0.36, 1.35], [0.98, 1.35], [0.95, 1.42], [-0.3, 1.42]], lampY: 0.78 },
-  hatch: { L: 4.0, wb: [-1.25, 1.22], body: [[-2.0, 0.3], [-2.05, 0.6], [-1.86, 0.84], [-0.8, 0.98], [1.85, 0.98], [2.0, 0.92], [2.02, 0.6], [1.98, 0.3]], glass: [[-0.8, 0.96], [-0.15, 1.41], [1.6, 1.41], [1.94, 0.96]], roof: [[-0.2, 1.39], [1.66, 1.39], [1.62, 1.46], [-0.14, 1.46]], lampY: 0.8 },
-  suv: { L: 4.6, wb: [-1.45, 1.42], body: [[-2.3, 0.38], [-2.35, 0.72], [-2.16, 1.0], [-1.0, 1.12], [2.15, 1.12], [2.3, 1.05], [2.32, 0.7], [2.28, 0.38]], glass: [[-1.0, 1.1], [-0.45, 1.6], [2.0, 1.6], [2.2, 1.1]], roof: [[-0.5, 1.58], [2.06, 1.58], [2.02, 1.67], [-0.44, 1.67]], lampY: 0.92 },
-};
-// dotvaruje vytaženou karoserii: zaoblené rohy při pohledu shora, vypouklé boky
-// a okna se střechou zužující se směrem nahoru (jako u skutečných aut)
-function shapeCar(geo, T, part) {
-  const p = geo.attributes.position, L = T.L, yb = T.glass[0][1], yt = T.roof[2][1];
-  for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i); const y = p.getY(i), z = p.getZ(i);
-    const e = Math.max(0, (Math.abs(z) - (L / 2 - 0.6)) / 0.6); x *= 1 - 0.085 * e * e;
-    if (part === 'b') { const t = THREE.MathUtils.clamp((y - 0.6) / 0.38, -1, 1); x *= 1 - 0.04 * t * t; }
-    else { const t = THREE.MathUtils.clamp((y - yb) / (yt - yb), 0, 1); x *= 1 - 0.17 * t; }
-    p.setX(i, x);
-  }
-  geo.computeVertexNormals(); return geo;
-}
 function lampSet(g, W, L, yF, yR, zF, zR, parked) {
   // zaparkovaná auta sdílí materiály světel, takže se dají sloučit do pár vykreslení
   const brake = parked ? mat(parked === 'brake' ? 'brakeOn' : 'brakeOff', { color: 0x4a0000, emissive: 0xff1a10, emissiveIntensity: parked === 'brake' ? 3.6 : 0.6 }) : new THREE.MeshStandardMaterial({ color: 0x4a0000, emissive: 0xff1a10, emissiveIntensity: 0.6 });
@@ -65,47 +47,25 @@ function plateMat(i) {
     const t = toTex(c, false); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.4 });
   });
 }
-function makeCar(color, type, parked) {
-  type = type || pick(['sedan', 'sedan', 'hatch', 'hatch', 'suv']);
-  const T = CAR_TYPES[type], g = new THREE.Group(), W = 1.8, paint = paintMat(color);
-  const body = new THREE.Mesh(cached('g:car:' + type + ':b', () => shapeCar(extrudeProfile(T.body, W - 0.16, 0.08), T, 'b')), paint); body.castShadow = body.receiveShadow = true; g.add(body);
-  const gl = new THREE.Mesh(cached('g:car:' + type + ':g', () => shapeCar(extrudeProfile(T.glass, W - 0.3, 0.04), T, 'g')), M.glass); gl.castShadow = true; g.add(gl);
-  g.add(new THREE.Mesh(cached('g:car:' + type + ':r', () => shapeCar(extrudeProfile(T.roof, W - 0.26, 0.04), T, 'r')), paint));
-  const gy = (T.glass[0][1] + T.glass[1][1]) / 2;
-  B(g, W - 0.34, T.glass[1][1] - T.glass[0][1] - 0.05, 0.1, paint, 0, gy, (T.glass[1][0] + T.glass[2][0]) / 2 + 0.25, false);
-  // lišta pod okny, tmavé prahy a podběhy kol
-  const gz0 = T.glass[0][0], gz1 = T.glass[3][0]; B(g, W - 0.12, 0.035, gz1 - gz0 - 0.2, M.black, 0, T.glass[0][1] + 0.005, (gz0 + gz1) / 2, false);
-  B(g, W + 0.005, 0.11, T.wb[1] - T.wb[0] - 0.85, M.plastic, 0, 0.36, (T.wb[0] + T.wb[1]) / 2, false);
-  const arch = cached('g:arch', () => new THREE.RingGeometry(0.35, 0.45, 14, 1, 0, Math.PI));
-  for (const sx of [-1, 1]) for (const wz of T.wb) { const a = new THREE.Mesh(arch, M.plastic); a.rotation.y = sx * Math.PI / 2; a.position.set(sx * (W / 2 + 0.004), 0.33, wz); g.add(a); }
-  // spáry dveří a kliky
-  const zB = (T.glass[1][0] + T.glass[2][0]) / 2 + 0.25; for (const z of [T.glass[0][0] + 0.12, zB, T.wb[1] - 0.48]) B(g, W + 0.004, 0.5, 0.014, M.black, 0, 0.68, z, false);
-  for (const z of [zB - 0.3, T.wb[1] - 0.78]) B(g, W + 0.03, 0.035, 0.16, M.plastic, 0, 0.86, z, false);
-  RB(g, W + 0.02, 0.2, 0.3, 0.06, M.plastic, 0, 0.4, -T.L / 2 + 0.1, false);
-  RB(g, W + 0.02, 0.2, 0.3, 0.06, M.plastic, 0, 0.4, T.L / 2 - 0.1, false);
-  B(g, 0.9, 0.16, 0.05, M.black, 0, T.lampY - 0.05, -T.L / 2 - 0.04, false);
-  wheelSet(g, W + 0.02, T.wb, 0.33);
-  lampSet(g, W, T.L, T.lampY, T.lampY + 0.04, -T.L / 2 - 0.02, T.L / 2 + 0.02, parked);
-  const pm = plateMat((Math.random() * 10) | 0);
-  for (const [z, ry] of [[-T.L / 2 - 0.045, Math.PI], [T.L / 2 + 0.045, 0]]) { const pl = new THREE.Mesh(vPlane, pm); pl.scale.set(0.52, 0.115, 1); pl.position.set(0, 0.5, z); pl.rotation.y = ry; g.add(pl); }
-  for (const sx of [-1, 1]) RB(g, 0.16, 0.11, 0.13, 0.035, paint, sx * (W / 2 + 0.06), T.glass[0][1] + 0.08, T.glass[0][0] + 0.38, false);
-  mergeLocal(g);
-  return g;
-}
 function makeVan(color, amb) {
-  const g = new THREE.Group(); const L = 5.6, W = 2.0; const paint = paintMat(color);
-  RB(g, W, 0.95, L, 0.12, paint, 0, 0.85, 0);
-  RB(g, W, 1.3, 4.1, 0.14, paint, 0, 1.92, 0.72);
-  RB(g, W * 0.96, 0.85, 1.35, 0.1, M.glass, 0, 1.72, -1.95);
-  B(g, W + 0.02, 0.45, 2.6, M.glass, 0, 2.0, 0.2, false);
-  wheelSet(g, W + 0.02, [-1.75, 1.75], 0.36);
-  lampSet(g, W, L, 0.98, 1.15, -L / 2 - 0.02, L / 2 + 0.02);
+  const g = makeCar(color, 'van'), T = carType('van'), L2 = T.L / 2;
+  // spára zadních dveří a lišta na boku
+  B(g, 0.012, 1.95, 0.01, M.black, 0, 1.4, L2 + 0.005, false);
   if (amb) {
+    // žluto-zelená šachovnice po bocích a vzadu, majáky na střeše i v masce
     const green = mat('ambgreen', { color: 0x1f8a3a, roughness: 0.5 });
-    for (let i = 0; i < 7; i++) B(g, W + 0.04, 0.34, 0.6, i % 2 ? paint : green, 0, 1.08, -2.5 + i * 0.8, false);
+    for (const sx of [-1, 1]) for (let i = 0; i < 9; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2 === 0) {
+      const z = -1.25 + i * 0.44 + 0.22, y = 0.92 + j * 0.2;
+      B(g, 0.02, 0.2, 0.44, green, sx * (carSideX(T, z, y) + 0.008), y, z, false);
+    }
+    for (let i = 0; i < 4; i++) B(g, 0.44, 0.2, 0.02, green, -0.88 + i * 0.44 + 0.22, 0.98 + (i % 2) * 0.2, L2 + 0.012, false);
     const bl1 = new THREE.MeshStandardMaterial({ color: 0x0a1a55, emissive: 0x2060ff, emissiveIntensity: 0 }), bl2 = bl1.clone();
-    RB(g, 0.6, 0.18, 0.32, 0.05, bl1, -0.38, 2.66, -1.0, false); RB(g, 0.6, 0.18, 0.32, 0.05, bl2, 0.38, 2.66, -1.0, false);
-    B(g, 0.5, 0.14, 0.05, bl1, -0.5, 1.45, -2.84, false); B(g, 0.5, 0.14, 0.05, bl2, 0.5, 1.45, -2.84, false);
+    const ry = T.roofY + 0.09;
+    B(g, 1.5, 0.06, 0.34, M.dark, 0, ry - 0.07, -0.25, false);
+    RB(g, 0.6, 0.16, 0.32, 0.05, bl1, -0.38, ry + 0.02, -0.25, false); RB(g, 0.6, 0.16, 0.32, 0.05, bl2, 0.38, ry + 0.02, -0.25, false);
+    RB(g, 0.22, 0.16, 0.16, 0.04, bl2, -0.75, ry + 0.02, L2 - 0.15, false); RB(g, 0.22, 0.16, 0.16, 0.04, bl1, 0.75, ry + 0.02, L2 - 0.15, false);
+    const yh = T.top(-L2 + 0.17) + T.lampY;
+    B(g, 0.2, 0.06, 0.04, bl1, -0.18, yh - 0.12, -L2 - 0.015, false); B(g, 0.2, 0.06, 0.04, bl2, 0.18, yh - 0.12, -L2 - 0.015, false);
     const prev = g.userData.tick;
     g.userData.tick = t => { const p = Math.floor(t * 7) % 2; bl1.emissiveIntensity = p ? 6 : 0; bl2.emissiveIntensity = p ? 0 : 6; if (prev) prev(t); };
   }

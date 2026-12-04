@@ -14,9 +14,24 @@ function makeMoto() {
 }
 function makePoliceCar() {
   const g = makeCar(0xe9ecef, 'sedan'); const blue = mat('polblue', { color: 0x1d4fa8, roughness: 0.5 }), yel = mat('polyel', { color: 0xd8f000, roughness: 0.5, emissive: 0x2a3300 });
-  for (const sx of [-1, 1]) { B(g, 0.03, 0.15, 3.4, blue, sx * 0.92, 0.66, 0, false); B(g, 0.03, 0.1, 3.4, yel, sx * 0.92, 0.52, 0, false); const pl = new THREE.Mesh(vPlane, textPlate('POLICIE', '#ffffff', '#1d4fa8')); pl.scale.set(1.3, 0.24, 1); pl.position.set(sx * 0.94, 0.82, 0.25); pl.rotation.y = sx * Math.PI / 2; g.add(pl); }
+  // pruhy po boku sledují tvar karoserie (pod oknem, nad podběhy), nápis na dveřích mezi koly
+  const d = g.userData.dims, T = carType('sedan');
+  const stripe = (sx, dy, w, m) => {
+    let seg = [];
+    const flush = () => { if (seg.length > 1) { const sg = ribbonGeo(seg, w, 'y'); orientGeo(sg, 0, [sx, 0, 0]); g.add(new THREE.Mesh(sg, m)); } seg = []; };
+    for (let z = -T.L / 2 + 0.12; z <= T.L / 2 - 0.1; z += 0.06) {
+      const y = Math.min(0.84, T.top(z) - 0.09) - dy;
+      if (y - w / 2 < T.ya(z) + 0.03) { flush(); continue; }
+      seg.push([sx * (carSideX(T, z, y) + 0.004), y, z]);
+    }
+    flush();
+  };
+  for (const sx of [-1, 1]) {
+    stripe(sx, 0, 0.11, blue); stripe(sx, 0.09, 0.05, yel);
+    const pl = new THREE.Mesh(vPlane, textPlate('POLICIE', '#ffffff', '#1d4fa8')); pl.scale.set(1.1, 0.18, 1); pl.position.set(sx * (carSideX(T, 0, 0.52) + 0.012), 0.52, 0.05); pl.rotation.y = sx * Math.PI / 2; g.add(pl);
+  }
   const b1 = new THREE.MeshStandardMaterial({ color: 0x0a1a55, emissive: 0x2060ff, emissiveIntensity: 0 }), b2 = b1.clone();
-  RB(g, 0.55, 0.14, 0.3, 0.05, b1, -0.31, 1.5, 0.3, false); RB(g, 0.55, 0.14, 0.3, 0.05, b2, 0.31, 1.5, 0.3, false);
+  const ly = d.roofY + 0.06; B(g, 1.2, 0.05, 0.32, M.dark, 0, ly - 0.06, 0.3, false); RB(g, 0.55, 0.12, 0.3, 0.05, b1, -0.31, ly + 0.02, 0.3, false); RB(g, 0.55, 0.12, 0.3, 0.05, b2, 0.31, ly + 0.02, 0.3, false);
   const prev = g.userData.tick; g.userData.tick = t => { const p = Math.floor(t * 6) % 2; b1.emissiveIntensity = p ? 7 : 0; b2.emissiveIntensity = p ? 0 : 7; if (prev) prev(t); };
   return g;
 }
